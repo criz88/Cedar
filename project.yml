@@ -40,6 +40,7 @@ targets:
         # (all IMK callbacks arrive on the main thread). YuanpinCore is Swift 6.
         SWIFT_VERSION: 5.0
         SWIFT_STRICT_CONCURRENCY: minimal
+        SWIFT_OBJC_BRIDGING_HEADER: App/Sources/Yuanpin-Bridging-Header.h
         ARCHS: "$(ARCHS_STANDARD)"
         ONLY_ACTIVE_ARCH: NO
     postBuildScripts:

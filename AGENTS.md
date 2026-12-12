@@ -17,9 +17,10 @@ system Pinyin input method, while using the 水杉 (msime) engine for better con
 | Path | What |
 | --- | --- |
 | `Sources/YuanpinCore/Engine.swift` | Swift wrapper over the msime C ABI (`msime_engine.h`). Copies every borrowed string. |
-| `Sources/YuanpinCore/InputSession.swift` | Key handling state machine: routing to the engine, candidate highlight/rows/expansion, smart punctuation. Platform independent and unit-tested. |
+| `Sources/YuanpinCore/InputSession.swift` | Key handling: routing to the engine, which keys become candidate-window commands (mirrors the system Pinyin), smart punctuation. Platform independent and unit-tested. |
 | `Sources/YuanpinCore/Preferences.swift` | User settings and their mapping to engine session options. |
-| `App/Sources/` | InputMethodKit host: `InputController` (IMK entry), `ClientHandler` (marked text, commits), `CandidatePanel` (native-looking candidate window), `PreferencesMenu` (input menu), `EngineHost` (shared session + persisted prefs). |
+| `App/Sources/` | InputMethodKit host: `InputController` (IMK entry), `ClientHandler` (marked text, commits), `CandidateWindow` (the system candidate window, see below), `IMKPrivate.h/.m` (private IMK declarations + exception guard), `PreferencesMenu` (input menu), `EngineHost` (shared session + persisted prefs), `CandidateSmokeTest` (`--candidate-smoke`). |
+| `Tools/imk-research` | Class/protocol dumpers and a selector symbolizer for shared-cache disassembly; how the system UI was found. |
 | `Tools/yuanpin-probe` | CLI to feed keys to the engine and print state. Use it to learn engine behaviour before coding against it. |
 | `scripts/` | `fetch-engine.sh` (vendor), `install.sh` (build + install + register), `input-source.swift` (TIS register/enable/select/status), `make-icon.swift` (menu icon). |
 | `project.yml` | XcodeGen spec. `Yuanpin.xcodeproj` is generated and not committed. |
@@ -35,6 +36,22 @@ system Pinyin input method, while using the 水杉 (msime) engine for better con
 - Key routing must follow the upstream README "按键路由" section (letters → `key_char`,
   `spelling_symbols` → `key_char`, other punctuation → `key_punct`, digits → `key_char` then select).
 
+## System candidate window
+
+The built-in Pinyin's candidate window is InputMethodKit's own `IMKCandidates`
+(`CIMCandidateController : IMKCandidates` in CoreChineseEngine) with panel type
+`kIMKScrollingGridCandidatePanel`, fed through private API: an `IMKCandidateListDictionary`,
+sorting modes, and a delegate implementing `IMKCandidatesDelegate`. `CandidateWindow` does the
+same; `InputSession` maps keys to window commands following `-[CIMPinyinEngine handleITABCEvent]`.
+Details and the reverse-engineering workflow: `Tools/imk-research/README.md`.
+
+- Private API is declared in `App/Sources/IMKPrivate.h`, checked at runtime
+  (`YPCandidateWindowSupported`), and every call is wrapped in `YPCatch`.
+- The window reports highlight/picks by handing back the `IMKCandidate` objects we created; map
+  them to engine indexes by identity, never by text.
+- After a macOS update run `--candidate-smoke`. If it fails, re-derive with `Tools/imk-research`.
+- Sorting bar shows only 词频 (the engine has no radical/stroke ordering).
+
 ## Commands
 
 ```sh
@@ -44,8 +61,8 @@ swift run yuanpin-probe nihao "<space>" "<punct:,>"   # inspect engine behaviour
 scripts/install.sh               # Release build → ~/Library/Input Methods, register + enable
 swift scripts/input-source.swift status
 xcodegen generate && xcodebuild -project Yuanpin.xcodeproj -scheme Yuanpin build   # app only
-build/DerivedData/Build/Products/Debug/Yuanpin.app/Contents/MacOS/Yuanpin --snapshot /tmp/snap
-                                 # render candidate window PNGs (light/dark, collapsed/expanded)
+build/DerivedData/Build/Products/Debug/Yuanpin.app/Contents/MacOS/Yuanpin --candidate-smoke
+                                 # drive the system candidate window on this macOS; exits 1 on regressions
 ```
 
 After the first install macOS may need a log out/in before the source appears. Reinstalling kills
@@ -60,8 +77,7 @@ the running `Yuanpin` process; IMK relaunches it on the next keystroke. Logs:
 - Behaviour changes to key handling go in `InputSession` with a test in
   `Tests/YuanpinCoreTests/InputSessionTests.swift` first. Tests use the real engine with
   learning disabled so rankings are stable.
-- Visual changes to the candidate window: tweak `CandidateView.Metrics`, regenerate snapshots with
-  `--snapshot`, and compare light and dark.
+- Do not draw candidate UI ourselves. Look, layout and animation come from InputMethodKit.
 - Info.plist: input mode keys cannot use build-setting variables in dictionary keys; the mode id
   `app.yuanpin.inputmethod.Yuanpin.Hans` is spelled out.
 - Commit messages: imperative summary line, body explains why.

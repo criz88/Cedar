@@ -31,11 +31,12 @@ struct InputSessionTests {
         text.map { session.handle(.char($0)).commit }.joined()
     }
 
+    var words: [String] { session.candidates?.words ?? [] }
+
     @Test func compositionShowsSyllablesSeparatedBySpaces() {
         type("nihao")
         #expect(session.composition == Composition(text: "ni hao", caret: 6))
-        #expect(session.window?.highlightedWord == "你好")
-        #expect(session.window?.rows.first?.count == 9)
+        #expect(words.first == "你好")
     }
 
     @Test func spaceCommitsHighlightedAndEnterCommitsLetters() {
@@ -46,75 +47,81 @@ struct InputSessionTests {
         #expect(session.handle(.enter(shift: false)).commit == "nihao")
     }
 
-    @Test func arrowsMoveHighlightAcrossRows() {
+    @Test func spaceCommitsTheHighlightTheWindowReports() {
         type("shi")
-        let first = session.window!
-        #expect(first.highlightedColumn == 0)
-        _ = session.handle(.right)
-        #expect(session.window?.highlightedColumn == 1)
-        _ = session.handle(.left)
-        _ = session.handle(.left)
-        #expect(session.window?.highlightedColumn == 0, "left at the first candidate stays put")
-        for _ in 0..<9 { _ = session.handle(.right) }
-        #expect(session.window?.firstRow == 1)
-        #expect(session.window?.highlightedColumn == 0)
-        #expect(session.window?.canPageUp == true)
+        let third = words[2]
+        session.highlightedIndex = 2
+        #expect(session.handle(.space).commit == third)
     }
 
-    @Test func spaceCommitsTheMovedHighlight() {
+    @Test func navigationKeysBecomeWindowCommands() {
         type("shi")
-        let second = session.window!.rows[0][1]
-        _ = session.handle(.right)
-        #expect(session.handle(.space).commit == second)
+        #expect(session.handle(.down).command == .lineDown)
+        #expect(session.handle(.up).command == .lineUp)
+        #expect(session.handle(.char("=")).command == .lineDown)
+        #expect(session.handle(.char("]")).command == .lineDown)
+        #expect(session.handle(.char("[")).command == .lineUp)
+        #expect(session.handle(.pageDown).command == .pageDown)
+        #expect(session.handle(.pageUp).command == .pageUp)
+        #expect(session.isComposing, "navigation never types brackets or commits")
     }
 
-    @Test func digitsSelectWithinTheCurrentRow() {
+    @Test func minusPagesBackOnlyAfterNavigating() {
         type("shi")
-        _ = session.handle(.char("="))
-        let row = session.window!.rows[0]
-        #expect(session.window?.firstRow == 1)
-        #expect(session.handle(.char("3")).commit == row[2])
-    }
-
-    @Test func minusAndEqualsPage() {
+        let first = words[0]
+        #expect(session.handle(.char("-")).commit.hasPrefix(first), "untouched list: - commits and types")
         type("shi")
         _ = session.handle(.char("="))
-        _ = session.handle(.char("="))
-        #expect(session.window?.firstRow == 2)
-        _ = session.handle(.char("-"))
-        #expect(session.window?.firstRow == 1)
-        _ = session.handle(.char("]"))
-        #expect(session.window?.firstRow == 2)
-        _ = session.handle(.char("["))
-        #expect(session.window?.firstRow == 1)
-        #expect(session.isComposing, "paging keys never type brackets")
+        #expect(session.handle(.char("-")).command == .lineUp)
     }
 
-    @Test func downExpandsAndUpCollapses() {
+    @Test func digitsAskTheWindowToPickOnItsLine() {
         type("shi")
-        _ = session.handle(.down)
-        let window = session.window!
-        #expect(window.isExpanded)
-        #expect(window.rows.count == InputSession.expandedRowCount)
-        _ = session.handle(.down)
-        #expect(session.window?.highlightedRow == 1)
-        _ = session.handle(.up)
-        _ = session.handle(.up)
-        #expect(session.window?.isExpanded == false)
+        #expect(session.handle(.char("3")) == Update(handled: true, command: .number(3)))
+        #expect(session.handle(.char("0")) == Update(handled: true), "0 is not a selection key")
     }
 
-    @Test func singleLetterGrowsWhenPaging() {
+    @Test func selectByIndexCommits() {
+        type("ni")
+        let second = words[1]
+        #expect(session.select(index: 1).commit == second)
+        #expect(!session.isComposing)
+    }
+
+    @Test func leftMovesCaretOnFirstCandidateOtherwiseHighlight() {
+        type("nihao")
+        #expect(session.handle(.left).command == nil)
+        #expect(session.composition?.caret == 5, "caret moved inside the pinyin: ni ha|o")
+        #expect(session.handle(.right).command == nil, "caret not at end: Right moves the caret")
+        #expect(session.composition?.caret == 6)
+        session.highlightedIndex = 1
+        #expect(session.handle(.left).command == .left)
+        #expect(session.handle(.right).command == .right)
+    }
+
+    @Test func tabSwitchesSortingOnlyWhenExpanded() {
+        type("shi")
+        #expect(session.handle(.tab(shift: false)) == Update(handled: true))
+        session.isWindowExpanded = true
+        #expect(session.handle(.tab(shift: true)).command == .nextSortingMode(reverse: true))
+    }
+
+    @Test func newInputResetsHighlight() {
+        type("shi")
+        session.highlightedIndex = 4
+        type("j")
+        #expect(session.highlightedIndex == 0)
+    }
+
+    @Test func singleLetterListsEverything() {
         type("a")
-        let before = session.window!
-        #expect(before.canPageDown)
-        for _ in 0..<5 { _ = session.handle(.char("=")) }
-        #expect(session.window!.firstRow == 5)
+        #expect(words.count > 100)
     }
 
     @Test func punctuationCommitsHighlightedThenChinesePunctuation() {
         type("ni")
-        _ = session.handle(.right)
-        let second = session.window!.highlightedWord!
+        let second = words[1]
+        session.highlightedIndex = 1
         #expect(session.handle(.char(",")).commit == second + "，")
     }
 
@@ -144,15 +151,30 @@ struct InputSessionTests {
         type("nihao")
         _ = session.handle(.backspace)
         #expect(session.composition?.text == "ni ha")
-        #expect(session.handle(.escape) == Update(handled: true, commit: ""))
+        #expect(session.handle(.escape) == Update(handled: true))
         #expect(!session.isComposing)
     }
 
-    @Test func partialSelectionKeepsComposingTheRest() {
+    @Test func partialSelectionStaysInlineUntilTheRestIsPicked() {
         type("nihaoshijie")
-        let index = session.window!.rows[0].firstIndex(of: "你好")!
-        #expect(session.handle(.char(Character(String(index + 1)))).commit == "你好")
-        #expect(session.composition?.text == "shi jie")
+        let index = words.firstIndex(of: "你好")!
+        #expect(session.select(index: index) == Update(handled: true))
+        #expect(session.composition == Composition(text: "你好shi jie", caret: 9))
+        #expect(session.handle(.space).commit == "你好世界")
+    }
+
+    @Test func escapeAfterPartialSelectionDropsEverything() {
+        type("nihaoshijie")
+        _ = session.select(index: words.firstIndex(of: "你好")!)
+        #expect(session.handle(.escape) == Update(handled: true))
+        #expect(session.composition == nil)
+        #expect(session.handle(.char("a")).commit == "", "nothing left over")
+    }
+
+    @Test func returnAfterPartialSelectionCommitsWordsAndLetters() {
+        type("nihaoshijie")
+        _ = session.select(index: words.firstIndex(of: "你好")!)
+        #expect(session.handle(.enter(shift: false)).commit == "你好shijie")
     }
 
     @Test func halfWidthPreferenceKeepsAsciiPunctuation() throws {
@@ -169,7 +191,7 @@ struct InputSessionTests {
         prefs.layout = .xiaohe
         let session = try Self.makeSession(prefs)
         _ = "nihc".map { session.handle(.char($0)) }
-        #expect(session.window?.highlightedWord == "你好")
+        #expect(session.candidates?.words.first == "你好")
         #expect(session.composition == Composition(text: "ni hao", caret: 6))
     }
 

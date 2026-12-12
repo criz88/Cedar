@@ -22,63 +22,67 @@ public struct Composition: Equatable, Sendable {
     public var caret: Int
 }
 
-/// What the candidate window should display. Rows are fixed-size slices of the engine's list.
-public struct CandidateWindow: Equatable, Sendable {
-    public var rows: [[String]]
-    /// Absolute row index of `rows[0]`.
-    public var firstRow: Int
-    /// Index into `rows`.
-    public var highlightedRow: Int
-    public var highlightedColumn: Int
-    public var isExpanded: Bool
-    public var canPageUp: Bool
-    public var canPageDown: Bool
+/// The candidates the window should show. `revision` changes whenever the list does.
+public struct CandidateList: Equatable, Sendable {
+    public var revision: UInt64
+    public var words: [String]
 
-    public init(rows: [[String]], firstRow: Int, highlightedRow: Int, highlightedColumn: Int,
-                isExpanded: Bool, canPageUp: Bool, canPageDown: Bool) {
-        self.rows = rows
-        self.firstRow = firstRow
-        self.highlightedRow = highlightedRow
-        self.highlightedColumn = highlightedColumn
-        self.isExpanded = isExpanded
-        self.canPageUp = canPageUp
-        self.canPageDown = canPageDown
-    }
-
-    public var highlightedWord: String? {
-        rows.indices.contains(highlightedRow) && rows[highlightedRow].indices.contains(highlightedColumn)
-            ? rows[highlightedRow][highlightedColumn] : nil
+    public init(revision: UInt64, words: [String]) {
+        self.revision = revision
+        self.words = words
     }
 }
 
-/// The result of one key: whether we consumed it, and text to insert into the client right now.
+/// Navigation the system candidate window performs itself (InputMethodKit's `IMKCandidates`).
+/// The session decides *which* keys navigate, mirroring macOS Pinyin; the window does the moving
+/// and reports the new highlight back through `highlightedIndex`.
+public enum CandidateCommand: Equatable, Sendable {
+    /// Number key on the current line (`numberKeyPressed:`); the window reports the pick.
+    case number(Int)
+    case lineDown, lineUp
+    case left, right
+    case pageDown, pageUp
+    case nextSortingMode(reverse: Bool)
+}
+
+/// The result of one key: whether we consumed it, text to insert into the client right now, and
+/// candidate-window navigation to perform.
 public struct Update: Equatable, Sendable {
     public var handled: Bool
     public var commit: String
+    public var command: CandidateCommand?
 
-    public init(handled: Bool, commit: String) {
+    public init(handled: Bool, commit: String = "", command: CandidateCommand? = nil) {
         self.handled = handled
         self.commit = commit
+        self.command = command
     }
 
-    public static let passThrough = Update(handled: false, commit: "")
+    public static let passThrough = Update(handled: false)
+    static let consumed = Update(handled: true)
 }
 
-/// macOS-Pinyin-style key handling on top of the engine. Owns candidate navigation (highlight,
-/// rows, expansion); the engine owns spelling, decoding and learning.
+/// macOS-Pinyin-style key handling on top of the engine. The engine owns spelling, decoding and
+/// learning; the system candidate window owns layout and highlight movement. Key routing follows
+/// `-[CIMPinyinEngine handleITABCEvent]` of the built-in Pinyin input method.
 public final class InputSession {
     public private(set) var engine: Engine
     public let preferences: Preferences
-    public var rowSize: Int { preferences.candidatesPerPage }
-    public static let expandedRowCount = 6
+
+    /// Index into `candidates.words` the window currently highlights. The host keeps it in sync.
+    public var highlightedIndex = 0
+    /// Whether the candidate window is expanded into its grid. The host keeps it in sync.
+    public var isWindowExpanded = false
 
     private var state = Engine.State()
-    private var highlight = 0
-    private var expanded = false
-    private var expandedTopRow = 0
-    private var expandedFromEngine = false
+    private var cachedList: CandidateList?
+    /// The user moved the highlight since the list last changed; `-` then pages back instead of typing.
+    private var hasNavigated = false
     /// Last character we know reached the client, for smart half-width punctuation after digits.
     private var lastOutput: Character?
+    /// Words picked for the start of a longer input while the rest is still being composed. Like
+    /// macOS Pinyin they stay inline (`你好shi jie`) and reach the client together with the rest.
+    private var pickedPrefix = ""
 
     /// Called when a new composition starts; returns the text before the caret, if the client exposes it.
     public var contextProvider: (() -> String?)?
@@ -86,71 +90,59 @@ public final class InputSession {
     public init(engine: Engine, preferences: Preferences) {
         self.engine = engine
         self.preferences = preferences
-        engine.set(.firstPageRows, preferences.candidatesPerPage)
     }
 
     public var isComposing: Bool { state.isComposing }
+
+    private var hasCandidates: Bool { state.candidateCount > 0 && !state.isPrediction }
 
     public var composition: Composition? {
         guard !state.editingText.isEmpty else { return nil }
         let display = state.preedit.isEmpty ? state.editingText : state.preedit
         let text = display.replacingOccurrences(of: "'", with: " ")
         let caret = Self.caretInPreedit(editing: state.editingText, preedit: display, caretByte: state.caretByte)
-        return Composition(text: text, caret: caret)
+        return Composition(text: pickedPrefix + text, caret: pickedPrefix.utf16.count + caret)
     }
 
-    public var window: CandidateWindow? {
-        guard state.candidateCount > 0, !state.isPrediction else { return nil }
-        let totalRows = (state.candidateCount + rowSize - 1) / rowSize
-        let currentRow = highlight / rowSize
-        let first = expanded ? expandedTopRow : currentRow
-        let visible = expanded ? min(Self.expandedRowCount, totalRows - first) : 1
-        let rows = (first..<first + visible).map { row in
-            (row * rowSize..<min((row + 1) * rowSize, state.candidateCount)).compactMap {
-                engine.candidate($0, revision: state.revision)?.word
-            }
-        }
-        return CandidateWindow(
-            rows: rows,
-            firstRow: first,
-            highlightedRow: currentRow - first,
-            highlightedColumn: highlight % rowSize,
-            isExpanded: expanded,
-            canPageUp: currentRow > 0,
-            canPageDown: currentRow < totalRows - 1 || canGrow
-        )
+    /// The full candidate list for the current composition, or nil when there is nothing to show.
+    public var candidates: CandidateList? {
+        guard hasCandidates else { return nil }
+        if let cachedList, cachedList.revision == state.revision { return cachedList }
+        let words = (0..<state.candidateCount).map { engine.candidate($0, revision: state.revision)?.word ?? "" }
+        let list = CandidateList(revision: state.revision, words: words)
+        cachedList = list
+        return list
     }
-
-    private var canGrow: Bool { !expandedFromEngine && state.editingText.count == 1 }
 
     // MARK: Input
 
     public func handle(_ key: Key) -> Update {
-        let wasComposing = state.isComposing
-        let update = wasComposing ? handleComposing(key) : handleIdle(key)
-        if let last = update.commit.last { lastOutput = last }
-        return update
+        if key == .escape, state.isComposing { pickedPrefix = "" }
+        return finish(state.isComposing ? handleComposing(key) : handleIdle(key))
     }
 
     /// Commit whatever is inline as typed (e.g. focus loss, switching to another input source).
     public func commitRaw() -> String {
         guard state.isComposing else { return "" }
-        let commit = apply(engine.command(.commitRawWithoutLearning))
-        lastOutput = commit.last
-        return commit
+        return finish(Update(handled: true, commit: apply(engine.command(.commitRawWithoutLearning)))).commit
     }
 
-    public func cancel() {
-        guard state.isComposing else { return }
-        _ = apply(engine.command(.cancel))
+    /// Pick a candidate by its index in `candidates` (number key, click, or Space).
+    public func select(index: Int) -> Update {
+        guard hasCandidates, index >= 0, index < state.candidateCount else { return .consumed }
+        return finish(Update(handled: true, commit: apply(engine.select(index, revision: state.revision))))
     }
 
-    /// Pick a candidate by its position in the visible window (mouse click).
-    public func select(row: Int, column: Int) -> Update {
-        guard let window else { return .passThrough }
-        let index = (window.firstRow + row) * rowSize + column
-        guard index < state.candidateCount else { return Update(handled: true, commit: "") }
-        let update = Update(handled: true, commit: apply(engine.select(index, revision: state.revision)))
+    /// Holds back text committed mid-composition and releases it with the end of the composition.
+    private func finish(_ update: Update) -> Update {
+        var update = update
+        if state.isComposing {
+            pickedPrefix += update.commit
+            update.commit = ""
+        } else if !pickedPrefix.isEmpty {
+            update.commit = pickedPrefix + update.commit
+            pickedPrefix = ""
+        }
         if let last = update.commit.last { lastOutput = last }
         return update
     }
@@ -193,42 +185,43 @@ public final class InputSession {
         case .char(let c):
             return handleComposingChar(c)
         case .space:
-            if state.candidateCount > 0 {
-                return Update(handled: true, commit: apply(engine.select(highlight, revision: state.revision)))
-            }
+            if hasCandidates { return select(index: highlightedIndex) }
             return Update(handled: true, commit: apply(engine.command(.commitRaw)))
         case .enter(let shift):
             return Update(handled: true, commit: apply(engine.command(shift ? .commitRawWithoutLearning : .commitRaw)))
         case .escape:
-            if expanded {
-                expanded = false
-                return Update(handled: true, commit: "")
-            }
             return Update(handled: true, commit: apply(engine.command(.cancel)))
         case .backspace:
             return Update(handled: true, commit: apply(engine.command(.backspace)))
         case .forwardDelete:
             return Update(handled: true, commit: apply(engine.command(.deleteForward)))
         case .left:
-            moveHighlight(to: highlight - 1)
+            // On the first candidate, Left moves the caret inside the pinyin instead.
+            if hasCandidates, highlightedIndex != 0 { return navigate(.left) }
+            return Update(handled: true, commit: apply(engine.command(.moveLeft)))
         case .right:
-            moveHighlight(to: highlight + 1)
-        case .down, .tab(shift: false):
-            if expanded { moveHighlight(to: highlight + rowSize, clampToLast: true) } else { setExpanded(true) }
-        case .up, .tab(shift: true):
-            if expanded, highlight / rowSize == 0 { setExpanded(false) } else if expanded { moveHighlight(to: highlight - rowSize) }
+            // Right walks the candidates only once the caret is at the end of the pinyin.
+            if hasCandidates, state.caretByte >= state.editingText.utf8.count { return navigate(.right) }
+            return Update(handled: true, commit: apply(engine.command(.moveRight)))
+        case .down:
+            return hasCandidates ? navigate(.lineDown) : .consumed
+        case .up:
+            return hasCandidates ? navigate(.lineUp) : .consumed
         case .pageDown:
-            page(+1)
+            return hasCandidates ? navigate(.pageDown) : .consumed
         case .pageUp:
-            page(-1)
-        case .home, .end:
-            break
+            return hasCandidates ? navigate(.pageUp) : .consumed
+        case .tab(let shift):
+            return hasCandidates && isWindowExpanded ? navigate(.nextSortingMode(reverse: shift)) : .consumed
+        case .home:
+            return Update(handled: true, commit: apply(engine.command(.moveHome)))
+        case .end:
+            return Update(handled: true, commit: apply(engine.command(.moveEnd)))
         }
-        return Update(handled: true, commit: "")
     }
 
     private func handleComposingChar(_ c: Character) -> Update {
-        guard let ascii = c.asciiValue else { return Update(handled: true, commit: "") }
+        guard let ascii = c.asciiValue else { return .consumed }
         if c.isLetter || c == "'" || state.spellingSymbols.contains(c) {
             return Update(handled: true, commit: apply(engine.keyChar(ascii)))
         }
@@ -237,23 +230,18 @@ public final class InputSession {
             if result.handled || result.commit != nil {
                 return Update(handled: true, commit: apply(result))
             }
-            state.revision = result.revision
-            guard let digit = c.wholeNumberValue, digit >= 1, digit <= rowSize, state.candidateCount > 0 else {
-                return Update(handled: true, commit: "")
-            }
-            let index = (highlight / rowSize) * rowSize + digit - 1
-            guard index < state.candidateCount else { return Update(handled: true, commit: "") }
-            return Update(handled: true, commit: apply(engine.select(index, revision: result.revision)))
+            guard hasCandidates, let digit = c.wholeNumberValue, (1...9).contains(digit) else { return .consumed }
+            return Update(handled: true, command: .number(digit))
         }
-        // macOS Pinyin pages rows with -/= and [/].
-        if state.candidateCount > 0, "-=[]".contains(c) {
-            page(c == "=" || c == "]" ? +1 : -1)
-            return Update(handled: true, commit: "")
+        // = and ] go to the next line; [ always, and - once the user has moved the highlight, go back.
+        if hasCandidates {
+            if c == "=" || c == "]" { return navigate(.lineDown) }
+            if c == "[" || (c == "-" && hasNavigated) { return navigate(.lineUp) }
         }
         // Any other punctuation ends the composition with the highlighted candidate.
         var commit = ""
-        if highlight != 0, state.candidateCount > 0 {
-            commit += apply(engine.finish(from: highlight, revision: state.revision))
+        if highlightedIndex != 0, hasCandidates {
+            commit += apply(engine.finish(from: highlightedIndex, revision: state.revision))
         }
         let result = engine.keyPunct(ascii)
         commit += apply(result)
@@ -261,7 +249,7 @@ public final class InputSession {
             // ASCII punctuation (half-width mode, or keys without a Chinese form): the engine leaves
             // the composition alone, so end it ourselves and type the key as is.
             if state.isComposing {
-                commit += apply(state.candidateCount > 0
+                commit += apply(hasCandidates
                     ? engine.finish(from: 0, revision: state.revision)
                     : engine.command(.commitRaw))
             }
@@ -270,52 +258,20 @@ public final class InputSession {
         return Update(handled: true, commit: commit)
     }
 
-    // MARK: Navigation
-
-    private func setExpanded(_ value: Bool) {
-        guard state.candidateCount > 0 else { return }
-        if value { growIfNeeded() }
-        expanded = value
-        expandedTopRow = highlight / rowSize
+    private func navigate(_ command: CandidateCommand) -> Update {
+        hasNavigated = true
+        return Update(handled: true, command: command)
     }
 
-    private func page(_ delta: Int) {
-        let row = highlight / rowSize + delta
-        guard row >= 0 else { return }
-        if row * rowSize >= state.candidateCount { growIfNeeded() }
-        guard row * rowSize < state.candidateCount else { return }
-        moveHighlight(to: row * rowSize)
-    }
-
-    private func moveHighlight(to index: Int, clampToLast: Bool = false) {
-        if index >= state.candidateCount { growIfNeeded() }
-        var target = index
-        if clampToLast, target >= state.candidateCount, (target / rowSize) * rowSize < state.candidateCount {
-            target = state.candidateCount - 1
-        }
-        guard target >= 0, target < state.candidateCount else { return }
-        highlight = target
-        let row = target / rowSize
-        if row < expandedTopRow { expandedTopRow = row }
-        if row >= expandedTopRow + Self.expandedRowCount { expandedTopRow = row - Self.expandedRowCount + 1 }
-    }
-
-    /// Single-letter quanpin starts with a short list; fetch the rest once the user goes past it.
-    private func growIfNeeded() {
-        guard canGrow else { return }
-        expandedFromEngine = true
-        if engine.expandCandidates() { state = engine.state() }
-    }
-
-    /// Re-read the engine state after a mutating call; new candidates reset navigation.
+    /// Re-read the engine state after a mutating call; a new candidate list resets navigation.
     private func apply(_ result: Engine.Result) -> String {
         let previous = state.revision
         state = engine.state()
         if state.revision != previous {
-            highlight = 0
-            expanded = false
-            expandedTopRow = 0
-            expandedFromEngine = false
+            highlightedIndex = 0
+            hasNavigated = false
+            // Single-letter quanpin starts with a short list; the window scrolls freely, so take it all.
+            if state.editingText.count == 1, engine.expandCandidates() { state = engine.state() }
         }
         return result.commit ?? ""
     }

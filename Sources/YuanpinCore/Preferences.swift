@@ -13,7 +13,6 @@ public struct Preferences: Codable, Equatable, Sendable {
     /// Always type ASCII punctuation, like ABC, while still composing Chinese.
     public var halfWidthPunctuation = false
     public var fuzzyPinyin: Set<String> = []
-    public var candidatesPerPage = 9
 
     public init() {}
 
@@ -28,7 +27,8 @@ public enum EngineOptions {
             "enabled_schemes": ["quanpin", "shuangpin"],
             "autocorrect": ["transposition", "neighbor"],
             "fuzzy_pinyin": prefs.fuzzyPinyin.sorted(),
-            "first_page_rows": prefs.candidatesPerPage,
+            // About one collapsed row of the system candidate window.
+            "first_page_rows": 6,
             "next_word_prediction": false,
             "frequency": ["mode": "promote"],
             "punctuation": [

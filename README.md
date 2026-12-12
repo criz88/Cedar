@@ -5,8 +5,9 @@ powered by the open-source [水杉输入法 engine](https://github.com/metasequo
 sentence conversion.
 
 - One Chinese input source; Caps Lock switching to ABC works exactly like the system IME.
-- System-style candidate bar: numbered row, accent highlight, expand chevron (↓ / Tab), `-` `=`
-  `[` `]` to page, arrows to move, Space to pick, Return for letters, Esc to cancel.
+- The system's own candidate window (the one macOS Pinyin uses, with its expand animation), and the
+  same keys: digits to pick, ← → to move, ↓ `=` `]` / ↑ `[` `-` between lines, Space to pick,
+  Return for letters, Esc to cancel.
 - Chinese punctuation with ASCII after digits (`3.14`, `1,000`); `⌥⇧H` or the input menu switches to
   half-width punctuation.
 - 全拼 and 双拼 (小鹤, 自然码, 微软, 智能 ABC, 首道), fuzzy pinyin, local learning.

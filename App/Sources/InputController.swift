@@ -45,8 +45,8 @@ final class InputController: IMKInputController {
     }
 }
 
-/// Translates between IMK and the shared `InputSession`, and drives the candidate panel.
-final class ClientHandler: CandidatePanelDelegate {
+/// Translates between IMK and the shared `InputSession`, and drives the candidate window.
+final class ClientHandler: CandidateWindowDelegate {
     private unowned let controller: IMKInputController
     private var hasMarkedText = false
 
@@ -56,16 +56,17 @@ final class ClientHandler: CandidatePanelDelegate {
 
     private var session: InputSession? { EngineHost.shared.session }
     private var currentClient: (any IMKTextInput)? { controller.client() }
+    private var window: CandidateWindow? { CandidateWindow.shared(server: controller.server()) }
 
     func activate() {
         EngineHost.shared.start()
         session?.resetContext()
-        CandidatePanel.shared.delegate = self
+        window?.delegate = self
     }
 
     func deactivate(client: (any IMKTextInput)?) {
         commitRaw(to: client)
-        CandidatePanel.shared.hide()
+        window?.hide()
     }
 
     func handle(_ event: NSEvent, client sender: (any IMKTextInput)?) -> Bool {
@@ -96,8 +97,11 @@ final class ClientHandler: CandidatePanelDelegate {
         if !session.isComposing {
             session.contextProvider = { [weak client] in client.flatMap(Self.textBeforeCaret) }
         }
+        session.isWindowExpanded = window?.isExpanded ?? false
         let update = session.handle(key)
         render(update, client: client)
+        // The window moves its own highlight and reports back through CandidateWindowDelegate.
+        if let command = update.command { window?.perform(command) }
         return update.handled
     }
 
@@ -123,18 +127,12 @@ final class ClientHandler: CandidatePanelDelegate {
             client.setMarkedText("", selectionRange: NSRange(location: 0, length: 0), replacementRange: notFound)
             hasMarkedText = false
         }
-        if let window = session.window {
-            CandidatePanel.shared.delegate = self
-            CandidatePanel.shared.show(window, below: Self.caretRect(client))
+        if let list = session.candidates, let window {
+            window.delegate = self
+            window.show(list, inlineText: session.composition?.text ?? "", client: client)
         } else {
-            CandidatePanel.shared.hide()
+            window?.hide()
         }
-    }
-
-    private static func caretRect(_ client: any IMKTextInput) -> NSRect {
-        var rect = NSRect.zero
-        client.attributes(forCharacterIndex: 0, lineHeightRectangle: &rect)
-        return rect
     }
 
     private static func textBeforeCaret(_ client: any IMKTextInput) -> String? {
@@ -145,20 +143,14 @@ final class ClientHandler: CandidatePanelDelegate {
         return client.string(from: NSRange(location: start, length: selection.location - start), actualRange: &actual)
     }
 
-    // MARK: CandidatePanelDelegate
+    // MARK: CandidateWindowDelegate
 
-    func candidatePanel(didSelectRow row: Int, column: Int) {
-        guard let session, let client = currentClient else { return }
-        render(session.select(row: row, column: column), client: client)
+    func candidateWindow(didHighlight index: Int) {
+        session?.highlightedIndex = index
     }
 
-    func candidatePanel(didScroll direction: Int) {
+    func candidateWindow(didSelect index: Int) {
         guard let session, let client = currentClient else { return }
-        render(session.handle(direction > 0 ? .pageDown : .pageUp), client: client)
-    }
-
-    func candidatePanelDidToggleExpansion() {
-        guard let session, let client = currentClient else { return }
-        render(session.handle(session.window?.isExpanded == true ? .escape : .down), client: client)
+        render(session.select(index: index), client: client)
     }
 }
