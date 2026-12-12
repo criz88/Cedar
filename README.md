@@ -28,4 +28,5 @@ the very first install if it does not appear).
 ## License
 
 GPL-3.0-only. The engine (`msime-engine-capi`) is MPL-2.0 and the bundled dictionary is GPL-3.0 /
-CC-BY-SA-4.0; their notices are shipped in `Yuanpin.app/Contents/Resources/Licenses`.
+CC-BY-SA-4.0; their notices are shipped in `Yuanpin.app/Contents/Resources/Licenses`. The sorting
+tables in `App/Resources/Tables` are derived from Unihan and CLDR (Unicode License v3).

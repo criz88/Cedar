@@ -103,7 +103,7 @@ final class ClientHandler: CandidateWindowDelegate {
         let update = session.handle(key)
         if let command = update.command {
             // The window moves its own highlight and reports back through CandidateWindowDelegate.
-            window?.perform(command)
+            window?.perform(command, caret: Self.caretRect(client))
         } else {
             render(update, client: client)
         }
@@ -140,6 +140,12 @@ final class ClientHandler: CandidateWindowDelegate {
         }
     }
 
+    private static func caretRect(_ client: any IMKTextInput) -> NSRect {
+        var rect = NSRect.zero
+        client.attributes(forCharacterIndex: 0, lineHeightRectangle: &rect)
+        return rect
+    }
+
     private static func textBeforeCaret(_ client: any IMKTextInput) -> String? {
         let selection = client.selectedRange()
         guard selection.location != NSNotFound, selection.location > 0 else { return nil }
@@ -152,6 +158,12 @@ final class ClientHandler: CandidateWindowDelegate {
 
     func candidateWindow(didHighlight index: Int) {
         session?.highlightedIndex = index
+    }
+
+    func candidateWindow(didSelectSortingMode mode: SortingMode) {
+        guard let session, let client = currentClient, session.isComposing else { return }
+        session.sortingMode = mode
+        render(Update(handled: true), client: client)
     }
 
     func candidateWindow(didSelect index: Int) {

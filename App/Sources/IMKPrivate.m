@@ -11,6 +11,7 @@
 
 @protocol YPCandidateListDictionaryFactory <NSObject>
 + (id)listDictionaryWithList:(id)list;
++ (id)listDictionaryWithKeys:(NSArray *)keys array:(NSArray *)lists;
 @end
 
 BOOL YPCandidateWindowSupported(void) {
@@ -19,7 +20,8 @@ BOOL YPCandidateWindowSupported(void) {
     Class dictionary = NSClassFromString(@"IMKCandidateListDictionary");
     if (![candidate respondsToSelector:@selector(candidateWithText:)] ||
         ![list respondsToSelector:@selector(candidateListWithCandidates:)] ||
-        ![dictionary respondsToSelector:@selector(listDictionaryWithList:)]) {
+        ![dictionary respondsToSelector:@selector(listDictionaryWithList:)] ||
+        ![dictionary respondsToSelector:@selector(listDictionaryWithKeys:array:)]) {
         return NO;
     }
     SEL required[] = {
@@ -48,6 +50,15 @@ id YPMakeCandidateListDictionary(NSArray *candidates) {
     Class<YPCandidateListDictionaryFactory> dictionaryClass =
         (Class<YPCandidateListDictionaryFactory>)NSClassFromString(@"IMKCandidateListDictionary");
     return [dictionaryClass listDictionaryWithList:[listClass candidateListWithCandidates:candidates]];
+}
+
+id YPMakeGroupedCandidateListDictionary(NSArray<NSString *> *titles, NSArray<NSArray *> *groups) {
+    Class<YPCandidateListFactory> listClass = (Class<YPCandidateListFactory>)NSClassFromString(@"IMKCandidateList");
+    Class<YPCandidateListDictionaryFactory> dictionaryClass =
+        (Class<YPCandidateListDictionaryFactory>)NSClassFromString(@"IMKCandidateListDictionary");
+    NSMutableArray *lists = [NSMutableArray arrayWithCapacity:groups.count];
+    for (NSArray *group in groups) [lists addObject:[listClass candidateListWithCandidates:group]];
+    return [dictionaryClass listDictionaryWithKeys:titles array:lists];
 }
 
 BOOL YPCatch(NS_NOESCAPE void (^block)(void)) {

@@ -25,12 +25,18 @@ public struct Composition: Equatable, Sendable {
 /// The candidates the window should show. `id` changes whenever the list does, and only then.
 public struct CandidateList: Equatable, Sendable {
     public var id: UInt64
-    public var words: [String]
+    public var mode: SortingMode
+    public var groups: [CandidateGroup]
 
-    public init(id: UInt64, words: [String]) {
+    public init(id: UInt64, mode: SortingMode = .frequency, groups: [CandidateGroup]) {
         self.id = id
-        self.words = words
+        self.mode = mode
+        self.groups = groups
     }
+
+    /// All items in window order; the window's highlight and picks index into this.
+    public var items: [CandidateItem] { groups.flatMap(\.items) }
+    public var words: [String] { items.map(\.text) }
 }
 
 /// Navigation the system candidate window performs itself (InputMethodKit's `IMKCandidates`).
@@ -89,6 +95,18 @@ public final class InputSession {
 
     /// Called when a new composition starts; returns the text before the caret, if the client exposes it.
     public var contextProvider: (() -> String?)?
+    /// Data for the 部首 / 笔画 / 表情 modes, and the 拆字 lookup. Modes without them list nothing.
+    public var tables: SortingTables?
+    public var chaizi: ChaiziLookup?
+
+    /// The expanded window's ranking mode. Picking another mode replaces the list; typing on resets it.
+    public var sortingMode: SortingMode = .frequency {
+        didSet {
+            guard sortingMode != oldValue else { return }
+            listID += 1
+            highlightedIndex = 0
+        }
+    }
 
     public init(engine: Engine, preferences: Preferences) {
         self.engine = engine
@@ -112,9 +130,29 @@ public final class InputSession {
         guard hasCandidates else { return nil }
         if let cachedList, cachedList.id == listID { return cachedList }
         let words = (0..<state.candidateCount).map { engine.candidate($0, revision: state.revision)?.word ?? "" }
-        let list = CandidateList(id: listID, words: words)
+        let groups: [CandidateGroup]
+        switch sortingMode {
+        case .frequency:
+            groups = [CandidateGroup(title: nil, items: words.enumerated().map { CandidateItem(text: $1, engineIndex: $0) })]
+        case .radical:
+            groups = tables?.byRadical(words) ?? []
+        case .stroke:
+            groups = tables?.byStroke(words) ?? []
+        case .emoji:
+            groups = [CandidateGroup(title: nil, items: tables?.emoji(for: words) ?? [])]
+        case .chaizi:
+            let pinyin = state.preedit.isEmpty ? state.editingText : state.preedit
+            let chars = chaizi?.characters(for: pinyin) ?? []
+            groups = [CandidateGroup(title: nil, items: chars.map { CandidateItem(text: $0, engineIndex: nil) })]
+        }
+        let list = CandidateList(id: listID, mode: sortingMode, groups: groups)
         cachedList = list
         return list
+    }
+
+    private func item(at index: Int) -> CandidateItem? {
+        let items = candidates?.items ?? []
+        return items.indices.contains(index) ? items[index] : nil
     }
 
     // MARK: Input
@@ -130,10 +168,18 @@ public final class InputSession {
         return finish(Update(handled: true, commit: apply(engine.command(.commitRawWithoutLearning)))).commit
     }
 
-    /// Pick a candidate by its index in `candidates` (number key, click, or Space).
+    /// Pick a candidate by its index in `candidates.items` (number key, click, or Space).
     public func select(index: Int) -> Update {
-        guard hasCandidates, index >= 0, index < state.candidateCount else { return .consumed }
-        return finish(Update(handled: true, commit: apply(engine.select(index, revision: state.revision))))
+        guard hasCandidates, let item = item(at: index) else { return .consumed }
+        return finish(Update(handled: true, commit: commit(item)))
+    }
+
+    /// Engine rows are committed through the engine (so it learns); emoji and 拆字 results replace
+    /// the whole composition.
+    private func commit(_ item: CandidateItem) -> String {
+        if let index = item.engineIndex { return apply(engine.select(index, revision: state.revision)) }
+        _ = apply(engine.command(.cancel))
+        return item.text
     }
 
     /// Holds back text committed mid-composition and releases it with the end of the composition.
@@ -245,8 +291,8 @@ public final class InputSession {
         }
         // Any other punctuation ends the composition with the highlighted candidate.
         var commit = ""
-        if highlightedIndex != 0, hasCandidates {
-            commit += apply(engine.finish(from: highlightedIndex, revision: state.revision))
+        if hasCandidates, let item = item(at: highlightedIndex), item.engineIndex != 0 {
+            commit += item.engineIndex.map { apply(engine.finish(from: $0, revision: state.revision)) } ?? self.commit(item)
         }
         let result = engine.keyPunct(ascii)
         commit += apply(result)
@@ -274,6 +320,7 @@ public final class InputSession {
         state = engine.state()
         if state.revision != previous {
             listID += 1
+            sortingMode = .frequency
             highlightedIndex = 0
             hasNavigated = false
             // Single-letter quanpin starts with a short list; the window scrolls freely, so take it all.

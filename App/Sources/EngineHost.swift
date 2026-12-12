@@ -10,6 +10,13 @@ final class EngineHost {
 
     private static let preferencesKey = "preferences"
     private(set) var session: InputSession?
+    private lazy var tables: SortingTables? = {
+        guard let directory = Bundle.main.resourceURL?.appendingPathComponent("Tables") else { return nil }
+        do { return try SortingTables(directory: directory) } catch {
+            log.error("sorting tables failed to load: \(String(describing: error), privacy: .public)")
+            return nil
+        }
+    }()
 
     var preferences: Preferences {
         didSet {
@@ -46,7 +53,10 @@ final class EngineHost {
         do {
             let start = Date()
             let engine = try Engine(paths: paths, contentID: contentID, options: EngineOptions.make(preferences))
-            session = InputSession(engine: engine, preferences: preferences)
+            let session = InputSession(engine: engine, preferences: preferences)
+            session.tables = tables
+            session.chaizi = try? ChaiziLookup(paths: paths, contentID: contentID)
+            self.session = session
             log.info("engine \(Engine.version, privacy: .public) ready in \(Date().timeIntervalSince(start), privacy: .public)s")
         } catch {
             log.error("engine failed to start: \(String(describing: error), privacy: .public)")

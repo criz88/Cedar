@@ -25,6 +25,9 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)didUpdateCandidates:(id)controller;
 - (NSUInteger)firstVisibleLineForCandidateController:(id)controller;
 - (nullable id)selectedCandidateForProposedCandidate:(nullable id)candidate candidateController:(id)controller;
+@optional
+/// Top-left of the window for a proposed size; only consulted when the delegate responds to it.
+- (NSPoint)windowPositionForController:(id)controller proposedSize:(NSSize)size;
 @end
 
 @interface IMKCandidates (YuanpinPrivate)
@@ -57,6 +60,9 @@ NSArray *YPMakeCandidates(NSArray<NSString *> *words);
 
 /// An IMKCandidateListDictionary holding `candidates` as a single list, as CIMPinyinEngine builds it.
 id YPMakeCandidateListDictionary(NSArray *candidates);
+
+/// An IMKCandidateListDictionary with one titled list per group (the 部首 / 笔画 layouts).
+id YPMakeGroupedCandidateListDictionary(NSArray<NSString *> *titles, NSArray<NSArray *> *groups);
 
 /// Runs `block`, turning an Objective-C exception into a logged `NO` instead of a crash.
 BOOL YPCatch(NS_NOESCAPE void (^block)(void));

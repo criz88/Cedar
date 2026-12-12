@@ -21,6 +21,10 @@ targets:
       - path: App/Sources
       - path: App/Resources
         buildPhase: resources
+        excludes: ["Tables"]
+      - path: App/Resources/Tables
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: YuanpinKit
         product: YuanpinCore

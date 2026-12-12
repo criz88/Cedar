@@ -23,7 +23,10 @@ struct InputSessionTests {
         options["learning"] = false
         options["personal_context"] = false
         let engine = try Engine(paths: paths, contentID: "tests", options: options)
-        return InputSession(engine: engine, preferences: prefs)
+        let session = InputSession(engine: engine, preferences: prefs)
+        session.tables = try SortingTables(directory: root.appendingPathComponent("App/Resources/Tables"))
+        session.chaizi = try ChaiziLookup(paths: paths, contentID: "tests")
+        return session
     }
 
     @discardableResult
@@ -202,6 +205,55 @@ struct InputSessionTests {
         _ = "nihc".map { session.handle(.char($0)) }
         #expect(session.candidates?.words.first == "你好")
         #expect(session.composition == Composition(text: "ni hao", caret: 6))
+    }
+
+    @Test func radicalModeGroupsSingleCharacters() throws {
+        type("ni")
+        session.sortingMode = .radical
+        let list = try #require(session.candidates)
+        #expect(list.mode == .radical)
+        #expect(list.groups.count > 3)
+        #expect(list.groups.allSatisfy { $0.title != nil && $0.items.allSatisfy { $0.text.count == 1 } })
+        let ni = try #require(list.groups.first { $0.items.contains { $0.text == "你" } })
+        #expect(ni.title == "人")
+    }
+
+    @Test func strokeModeOrdersByStrokeCount() throws {
+        type("ni")
+        session.sortingMode = .stroke
+        let titles = try #require(session.candidates).groups.compactMap(\.title)
+        #expect(titles == titles.sorted { Int($0.dropLast())! < Int($1.dropLast())! })
+    }
+
+    @Test func pickingInAnotherModeCommitsThatCharacter() throws {
+        type("ni")
+        session.sortingMode = .stroke
+        let items = try #require(session.candidates).items
+        session.highlightedIndex = 3
+        #expect(session.handle(.space).commit == items[3].text)
+        #expect(!session.isComposing)
+    }
+
+    @Test func emojiModeMatchesChineseKeywords() throws {
+        type("nihao")
+        session.sortingMode = .emoji
+        let items = try #require(session.candidates).items
+        #expect(items.first?.text == "👋")
+        #expect(session.select(index: 0).commit == "👋")
+        #expect(!session.isComposing)
+    }
+
+    @Test func chaiziModeSpellsComponents() throws {
+        type("jiji")
+        session.sortingMode = .chaizi
+        #expect(try #require(session.candidates).words.prefix(2) == ["喆", "兓"])
+    }
+
+    @Test func typingReturnsToFrequency() {
+        type("ni")
+        session.sortingMode = .radical
+        type("h")
+        #expect(session.sortingMode == .frequency)
     }
 
     @Test func caretMapsThroughSeparators() {

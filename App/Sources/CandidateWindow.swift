@@ -5,6 +5,7 @@ import YuanpinCore
 protocol CandidateWindowDelegate: AnyObject {
     func candidateWindow(didHighlight index: Int)
     func candidateWindow(didSelect index: Int)
+    func candidateWindow(didSelectSortingMode mode: SortingMode)
 }
 
 /// The system candidate window, set up the way macOS Pinyin sets up its own: an expandable
@@ -28,14 +29,16 @@ final class CandidateWindow: NSObject, YPCandidatesDelegate {
         return instance
     }
 
-    /// Ranking modes shown in the expanded window's bottom bar. The engine ranks by frequency only.
-    private static let sortingModes = ["词频"]
+    private static let sortingModes = SortingMode.allCases.map(\.rawValue)
 
     weak var delegate: CandidateWindowDelegate?
 
     private let candidates: IMKCandidates
     private var objects: [AnyObject] = []
     private var shownListID: UInt64?
+    /// Top-left the window keeps while it grows or shrinks below the text, so the first line never
+    /// moves. IMK otherwise re-derives the position for every animation step.
+    private var pinnedTopLeft: NSPoint?
 
     private init(candidates: IMKCandidates) {
         self.candidates = candidates
@@ -64,6 +67,7 @@ final class CandidateWindow: NSObject, YPCandidatesDelegate {
     }
 
     var debugState: String { "visible=\(candidates.isVisible()) expanded=\(candidates.isExpanded())" }
+    var frame: NSRect { candidates.candidateFrame() }
 
     var isExpanded: Bool {
         var expanded = false
@@ -75,14 +79,19 @@ final class CandidateWindow: NSObject, YPCandidatesDelegate {
     func show(_ list: CandidateList, inlineText: String, client: (any IMKTextInput)?) {
         guard list.id != shownListID || !candidates.isVisible() else { return }
         if !candidates.isVisible() { applyFontSize() }
-        objects = YPMakeCandidates(list.words) as [AnyObject]
+        if !isExpanded { pinnedTopLeft = nil }
+        let groups = list.groups.map { YPMakeCandidates($0.items.map(\.text)) as [AnyObject] }
+        objects = groups.flatMap { $0 }
         shownListID = list.id
+        let dictionary: Any = list.groups.contains { $0.title != nil }
+            ? YPMakeGroupedCandidateListDictionary(list.groups.map { $0.title ?? "" }, groups)
+            : YPMakeCandidateListDictionary(objects)
         let shown = YPCatch {
             // Same level IMKCandidateBasedInputController uses: the client window's own.
             if let client { candidates.setWindowLevel(UInt64(max(0, client.windowLevel()))) }
             candidates.setInlineText(NSAttributedString(string: inlineText))
-            candidates.setCandidateListDictionary(YPMakeCandidateListDictionary(objects))
-            candidates.setSelectedSortingMode(Self.sortingModes[0], userInitiated: false)
+            candidates.setCandidateListDictionary(dictionary)
+            candidates.setSelectedSortingMode(list.mode.rawValue, userInitiated: false)
             candidates.show(kIMKLocateCandidatesBelowHint)
         }
         if !shown { hide() }
@@ -90,11 +99,17 @@ final class CandidateWindow: NSObject, YPCandidatesDelegate {
 
     func hide() {
         shownListID = nil
+        pinnedTopLeft = nil
         guard candidates.isVisible() else { return }
         YPCatch { candidates.hide() }
     }
 
-    func perform(_ command: CandidateCommand) {
+    /// Runs a navigation command. `caret` is the client's line rect, used to tell whether the window
+    /// hangs below the text (then it grows downward from a fixed top).
+    func perform(_ command: CandidateCommand, caret: NSRect) {
+        if pinnedTopLeft == nil, command != .left, command != .right {
+            pinTopIfBelow(caret: caret)
+        }
         YPCatch {
             switch command {
             case .number(let n): _ = candidates.numberKeyPressed(UInt(n))
@@ -108,6 +123,30 @@ final class CandidateWindow: NSObject, YPCandidatesDelegate {
                 if reverse { candidates.selectPreviousSortingMethod() } else { candidates.selectNextSortingMethod() }
             }
         }
+    }
+
+    private func pinTopIfBelow(caret: NSRect) {
+        let frame = candidates.candidateFrame()
+        guard candidates.isVisible(), caret != .zero, frame.maxY <= caret.minY + 2 else { return }
+        let screen = NSScreen.screens.first { $0.frame.intersects(frame) } ?? NSScreen.main
+        // Leave IMK to flip the window above the text when the grid would not fit below.
+        let roomNeeded = Self.systemFontSize * 14
+        guard let screen, frame.maxY - screen.visibleFrame.minY >= roomNeeded else { return }
+        pinnedTopLeft = NSPoint(x: frame.minX, y: frame.maxY)
+    }
+
+    /// Smoke test hook: pin as if the window hung below text whose line ends at `topLeft.y`.
+    func pin(topLeft: NSPoint) { pinnedTopLeft = topLeft }
+
+    override func responds(to selector: Selector!) -> Bool {
+        if selector == #selector(YPCandidatesDelegate.windowPosition(forController:proposedSize:)) {
+            return pinnedTopLeft != nil
+        }
+        return super.responds(to: selector)
+    }
+
+    func windowPosition(forController controller: Any, proposedSize size: NSSize) -> NSPoint {
+        pinnedTopLeft ?? .zero
     }
 
     private func index(of candidate: Any?) -> Int? {
@@ -130,7 +169,9 @@ final class CandidateWindow: NSObject, YPCandidatesDelegate {
     }
 
     func firstVisibleLine(forCandidateController controller: Any) -> UInt { 0 }
-    func didSelectSortingMode(_ mode: String, candidateController controller: Any) {}
+    func didSelectSortingMode(_ mode: String, candidateController controller: Any) {
+        if let mode = SortingMode(rawValue: mode) { delegate?.candidateWindow(didSelectSortingMode: mode) }
+    }
     func didFinishInteracting(_ sender: Any) {}
     func didHideCandidates(_ controller: Any) {}
     func didShowCandidates(_ controller: Any) {}

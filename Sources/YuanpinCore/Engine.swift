@@ -49,6 +49,11 @@ public final class Engine {
         public var word: String
         public var code: String
         public var annotation: String
+        /// `MSIME_ENGINE_SOURCE_*`.
+        public var source: UInt32
+
+        /// The raw-input row the decoder offers when it has nothing better.
+        public var isFallback: Bool { source == UInt32(MSIME_ENGINE_SOURCE_FALLBACK) }
     }
 
     public enum Command: UInt32 {
@@ -209,7 +214,7 @@ public final class Engine {
         var c = msime_engine_candidate()
         c.struct_size = UInt32(MemoryLayout<msime_engine_candidate>.size)
         guard msime_engine_candidate_get(session, revision, UInt32(index), &c) == MSIME_ENGINE_OK else { return nil }
-        return Candidate(word: Self.string(c.word), code: Self.string(c.code), annotation: Self.string(c.annotation))
+        return Candidate(word: Self.string(c.word), code: Self.string(c.code), annotation: Self.string(c.annotation), source: c.source)
     }
 
     public func debugJSON() -> String {
