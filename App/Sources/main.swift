@@ -13,6 +13,15 @@ if CommandLine.arguments.contains("--candidate-smoke") {
 }
 
 let app = NSApplication.shared
+
+// `Yuanpin --settings` opens just the settings window, for working on it without switching input source.
+if let flag = CommandLine.arguments.firstIndex(of: "--settings") {
+    app.setActivationPolicy(.regular)
+    let pane = CommandLine.arguments.dropFirst(flag + 1).first.flatMap { Int($0) }
+    DispatchQueue.main.async { SettingsWindowController.shared.show(pane: pane) }
+    app.run()
+    exit(0)
+}
 let delegate = AppDelegate()
 app.delegate = delegate
 

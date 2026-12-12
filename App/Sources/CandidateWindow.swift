@@ -48,15 +48,15 @@ final class CandidateWindow: NSObject, YPCandidatesDelegate {
         applyFontSize()
     }
 
-    /// Candidate text size, shared with macOS Pinyin's own "Font size" setting.
-    private static var systemFontSize: CGFloat {
+    /// macOS Pinyin's own "Font size" setting, which Yuanpin follows unless told otherwise.
+    static var systemFontSize: CGFloat {
         let size = UserDefaults(suiteName: "com.apple.inputmethod.CoreChineseEngineFramework")?.double(forKey: "fontSize") ?? 0
         return size >= 12 && size <= 36 ? size : 16
     }
 
     /// As -[CIMBaseEngine updateCandidateController:]: the size, and the Chinese UI system font.
     private func applyFontSize() {
-        let size = Self.systemFontSize
+        let size = EngineHost.shared.preferences.candidateFontSize.map { CGFloat($0) } ?? Self.systemFontSize
         let font = CTFontCreateUIFontForLanguage(.system, size, "zh-Hans" as CFString) as NSFont? ?? .systemFont(ofSize: size)
         YPCatch {
             candidates.setFontSize(Double(size))

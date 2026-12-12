@@ -116,6 +116,8 @@ public final class InputSession {
     public var isComposing: Bool { state.isComposing }
 
     private var hasCandidates: Bool { state.candidateCount > 0 && !state.isPrediction }
+    /// Next-word suggestions after a commit: shown, but only an explicit pick commits them.
+    public var isPredicting: Bool { state.candidateCount > 0 && state.isPrediction }
 
     public var composition: Composition? {
         guard !state.editingText.isEmpty else { return nil }
@@ -127,11 +129,11 @@ public final class InputSession {
 
     /// The full candidate list for the current composition, or nil when there is nothing to show.
     public var candidates: CandidateList? {
-        guard hasCandidates else { return nil }
+        guard hasCandidates || isPredicting else { return nil }
         if let cachedList, cachedList.id == listID { return cachedList }
         let words = (0..<state.candidateCount).map { engine.candidate($0, revision: state.revision)?.word ?? "" }
         let groups: [CandidateGroup]
-        switch sortingMode {
+        switch isPredicting ? .frequency : sortingMode {
         case .frequency:
             groups = [CandidateGroup(title: nil, items: words.enumerated().map { CandidateItem(text: $1, engineIndex: $0) })]
         case .radical:
@@ -170,7 +172,7 @@ public final class InputSession {
 
     /// Pick a candidate by its index in `candidates.items` (number key, click, or Space).
     public func select(index: Int) -> Update {
-        guard hasCandidates, let item = item(at: index) else { return .consumed }
+        guard hasCandidates || isPredicting, let item = item(at: index) else { return .consumed }
         return finish(Update(handled: true, commit: commit(item)))
     }
 
@@ -204,7 +206,28 @@ public final class InputSession {
 
     public func noteCaretMoved() { lastOutput = nil }
 
+    /// Clears next-word suggestions (focus moved, or a key that does not pick one).
+    public func dismissPrediction() {
+        guard isPredicting else { return }
+        engine.set(.predictionAllowed, 0)
+        engine.set(.predictionAllowed, 1)
+        refresh()
+    }
+
+    private func refresh() {
+        _ = apply(Engine.Result(handled: true, commit: nil, revision: 0))
+    }
+
     private func handleIdle(_ key: Key) -> Update {
+        if isPredicting {
+            // Number keys pick a suggestion; letters start the next word; anything else dismisses.
+            if case .char(let c) = key, c.isASCII, let digit = c.wholeNumberValue, (1...9).contains(digit) {
+                return Update(handled: true, command: .number(digit))
+            }
+            let isLetter: Bool = if case .char(let c) = key { c.isLowercase && c.isLetter } else { false }
+            if !isLetter { dismissPrediction() }
+            if key == .escape { return .consumed }
+        }
         guard case .char(let c) = key, let ascii = c.asciiValue else {
             lastOutput = nil
             return .passThrough

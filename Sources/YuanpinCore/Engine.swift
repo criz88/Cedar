@@ -29,6 +29,12 @@ public final class Engine {
         public var revision: UInt64
 
         static let unhandled = Result(handled: false, commit: nil, revision: 0)
+
+        public init(handled: Bool, commit: String?, revision: UInt64) {
+            self.handled = handled
+            self.commit = commit
+            self.revision = revision
+        }
     }
 
     public struct State: Equatable, Sendable {
@@ -78,6 +84,9 @@ public final class Engine {
 
     public static var version: String { String(cString: msime_engine_version()) }
 
+    /// Writes learning that is still queued (it is normally written about two seconds later).
+    public static func flushLearning() { msime_engine_flush_learning(0) }
+
     private let session: OpaquePointer
 
     /// Prepares the runtime generation for `contentID` and opens a session.
@@ -115,10 +124,11 @@ public final class Engine {
         msime_engine_flush_learning(0)
     }
 
+    private static let schemes = UInt32(1 << MSIME_ENGINE_SCHEME_QUANPIN) | UInt32(1 << MSIME_ENGINE_SCHEME_SHUANGPIN)
+
     private static func prepareRuntime(paths: Paths, contentID: String) throws -> String {
         try withPaths(paths) { cPaths in
             var out: UnsafeMutablePointer<CChar>?
-            let schemes = UInt32(1 << MSIME_ENGINE_SCHEME_QUANPIN) | UInt32(1 << MSIME_ENGINE_SCHEME_SHUANGPIN)
             let status = contentID.withCString {
                 msime_engine_prepare_runtime_for(&cPaths, $0, strlen($0), schemes, &out)
             }
@@ -128,22 +138,76 @@ public final class Engine {
         }
     }
 
-    private static func withPaths<T>(_ paths: Paths, _ body: (inout msime_engine_paths) throws -> T) throws -> T {
+    private static func withPaths<T>(_ paths: Paths, dictionaries: String = "", _ body: (inout msime_engine_paths) throws -> T) throws -> T {
         try paths.resources.path.withCString { res in
             try paths.userData.path.withCString { user in
                 try paths.cache.path.withCString { cache in
-                    var p = msime_engine_paths()
-                    p.struct_size = UInt32(MemoryLayout<msime_engine_paths>.size)
-                    p.resources = msime_engine_str(ptr: res, len: strlen(res))
-                    p.user_data = msime_engine_str(ptr: user, len: strlen(user))
-                    p.cache = msime_engine_str(ptr: cache, len: strlen(cache))
-                    return try body(&p)
+                    try dictionaries.withCString { dicts in
+                        var p = msime_engine_paths()
+                        p.struct_size = UInt32(MemoryLayout<msime_engine_paths>.size)
+                        p.resources = msime_engine_str(ptr: res, len: strlen(res))
+                        p.user_data = msime_engine_str(ptr: user, len: strlen(user))
+                        p.cache = msime_engine_str(ptr: cache, len: strlen(cache))
+                        p.dictionaries = msime_engine_str(ptr: dicts, len: strlen(dicts))
+                        return try body(&p)
+                    }
                 }
             }
         }
     }
 
-    private static func check(_ step: String, _ status: Int32) throws {
+    // MARK: Personal dictionary (no session needed to list; editing needs every session closed)
+
+    /// A word the user added or the engine learned as new.
+    public struct UserWord: Codable, Equatable, Hashable, Sendable {
+        public var kind: String
+        public var key: String
+        public var value: String
+        public var weight: Int?
+    }
+
+    private struct UserWordPage: Decodable {
+        var entries: [UserWord]
+        var has_more: Bool
+    }
+
+    public static func userWords(paths: Paths, contentID: String) throws -> [UserWord] {
+        let dictionaries = try prepareRuntime(paths: paths, contentID: contentID)
+        var words: [UserWord] = []
+        while true {
+            let page: UserWordPage = try withPaths(paths, dictionaries: dictionaries) { cPaths in
+                var out: UnsafeMutablePointer<CChar>?
+                try check("user_dict_list", msime_engine_user_dict_list(&cPaths, UInt32(words.count), 500, 0, &out))
+                defer { msime_engine_string_free(out) }
+                return try JSONDecoder().decode(UserWordPage.self, from: Data(String(cString: out!).utf8))
+            }
+            words += page.entries
+            if !page.has_more || page.entries.isEmpty { return words }
+        }
+    }
+
+    /// Fails with `MSIME_ENGINE_BUSY` while any session on these paths is open.
+    public static func remove(_ word: UserWord, paths: Paths, contentID: String) throws {
+        let dictionaries = try prepareRuntime(paths: paths, contentID: contentID)
+        struct Edit: Encodable { var previous: UserWord; var replacement: UserWord? }
+        let json = try JSONEncoder().encode(Edit(previous: word, replacement: nil))
+        try withPaths(paths, dictionaries: dictionaries) { cPaths in
+            try json.withUnsafeBytes { raw in
+                try check("user_dict_edit", msime_engine_user_dict_edit(&cPaths, raw.baseAddress?.assumingMemoryBound(to: CChar.self), raw.count))
+            }
+        }
+    }
+
+    /// Forgets everything learned: restores the shipped dictionaries and clears the learning log.
+    /// Fails with `MSIME_ENGINE_BUSY` while any session on these paths is open.
+    public static func resetLearning(paths: Paths, contentID: String) throws {
+        let dictionaries = try prepareRuntime(paths: paths, contentID: contentID)
+        try withPaths(paths, dictionaries: dictionaries) { cPaths in
+            try check("reset_learning", msime_engine_reset_learning_for(&cPaths, schemes))
+        }
+    }
+
+    static func check(_ step: String, _ status: Int32) throws {
         guard status == MSIME_ENGINE_OK else {
             throw Failure(step: step, status: status, message: String(cString: msime_engine_last_error()))
         }

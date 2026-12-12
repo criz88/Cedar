@@ -10,7 +10,11 @@ sentence conversion.
   Return for letters, Esc to cancel.
 - Chinese punctuation with ASCII after digits (`3.14`, `1,000`); `⌥⇧H` or the input menu switches to
   half-width punctuation.
-- 全拼 and 双拼 (小鹤, 自然码, 微软, 智能 ABC, 首道), fuzzy pinyin, local learning.
+- English words and emoji among the candidates (`github` → GitHub, `nihao` → 你好 👋), optional
+  next-word predictions.
+- 全拼 and 双拼 (小鹤, 自然码, 微软, 智能 ABC, 首道), fuzzy pinyin, spelling correction, local learning
+  with a learned-words list; all in Yuanpin Settings (input menu → Open Yuanpin Settings…).
+- English, Simplified Chinese, Traditional Chinese (Taiwan) and Traditional Chinese (Hong Kong).
 
 ## Build and install
 
@@ -28,5 +32,6 @@ the very first install if it does not appear).
 ## License
 
 GPL-3.0-only. The engine (`msime-engine-capi`) is MPL-2.0 and the bundled dictionary is GPL-3.0 /
-CC-BY-SA-4.0; their notices are shipped in `Yuanpin.app/Contents/Resources/Licenses`. The sorting
-tables in `App/Resources/Tables` are derived from Unihan and CLDR (Unicode License v3).
+CC-BY-SA-4.0; their notices are shipped in `Yuanpin.app/Contents/Resources/Licenses`. Generated
+data in `App/Resources` comes from Unihan and Unicode emoji data (Unicode License v3) and rime-ice
+(GPL-3.0); see `scripts/make-tables.py`.

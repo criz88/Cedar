@@ -4,6 +4,7 @@ options:
   deploymentTarget:
     macOS: "14.0"
   createIntermediateGroups: true
+  developmentLanguage: en
 settings:
   base:
     MARKETING_VERSION: 0.1.0
@@ -21,7 +22,7 @@ targets:
       - path: App/Sources
       - path: App/Resources
         buildPhase: resources
-        excludes: ["Tables"]
+        excludes: ["Tables", "Engine"]
       - path: App/Resources/Tables
         type: folder
         buildPhase: resources
@@ -46,6 +47,8 @@ targets:
         SWIFT_VERSION: 5.0
         SWIFT_STRICT_CONCURRENCY: minimal
         SWIFT_OBJC_BRIDGING_HEADER: App/Sources/Yuanpin-Bridging-Header.h
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+        SWIFT_EMIT_LOC_STRINGS: YES
         ARCHS: "$(ARCHS_STANDARD)"
         ONLY_ACTIVE_ARCH: NO
     postBuildScripts:
@@ -58,5 +61,7 @@ targets:
           rsync -a --delete "${SRCROOT}/Vendor/data/" "$dest/"
           source "${SRCROOT}/scripts/engine.env"
           printf %s "$MSIME_DATA_CONTENT_ID" > "$dest/content-id"
+          # Our emoji database (scripts/make-tables.py) sits next to the engine's data.
+          cp "${SRCROOT}/App/Resources/Engine/msime-others.db" "$dest/"
           mkdir -p "${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/Licenses"
           rsync -a "${SRCROOT}/Vendor/capi/LICENSE" "${SRCROOT}/Vendor/capi/THIRD_PARTY_NOTICES.txt" "${SRCROOT}/Vendor/capi/licenses" "${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/Licenses/"

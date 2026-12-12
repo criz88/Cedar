@@ -68,6 +68,7 @@ final class ClientHandler: CandidateWindowDelegate {
 
     func deactivate(client: (any IMKTextInput)?) {
         commitRaw(to: client)
+        session?.dismissPrediction()
         window?.hide()
     }
 
@@ -111,6 +112,10 @@ final class ClientHandler: CandidateWindowDelegate {
     }
 
     func commitRaw(to client: (any IMKTextInput)?) {
+        if let session, session.isPredicting {
+            session.dismissPrediction()
+            window?.hide()
+        }
         guard let session, session.isComposing, let client = client ?? currentClient else { return }
         render(Update(handled: true, commit: session.commitRaw()), client: client)
     }

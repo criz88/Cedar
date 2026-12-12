@@ -4,6 +4,10 @@ import YuanpinCore
 
 let log = Logger(subsystem: "app.yuanpin.inputmethod.Yuanpin", category: "ime")
 
+extension Notification.Name {
+    static let preferencesDidChange = Notification.Name("app.yuanpin.preferencesDidChange")
+}
+
 /// Owns the single engine session shared by every client, and the persisted preferences.
 final class EngineHost {
     static let shared = EngineHost()
@@ -18,6 +22,9 @@ final class EngineHost {
         }
     }()
 
+    let paths: Engine.Paths
+    let contentID: String
+
     var preferences: Preferences {
         didSet {
             guard preferences != oldValue else { return }
@@ -25,12 +32,22 @@ final class EngineHost {
                 UserDefaults.standard.set(data, forKey: Self.preferencesKey)
             }
             rebuild()
+            NotificationCenter.default.post(name: .preferencesDidChange, object: self)
         }
     }
 
     private init() {
         preferences = UserDefaults.standard.data(forKey: Self.preferencesKey)
             .flatMap { try? JSONDecoder().decode(Preferences.self, from: $0) } ?? Preferences()
+        let fm = FileManager.default
+        let dictionary = Bundle.main.resourceURL!.appendingPathComponent("Dictionary")
+        contentID = (try? String(contentsOf: dictionary.appendingPathComponent("content-id"), encoding: .utf8))?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? "default"
+        paths = Engine.Paths(
+            resources: dictionary,
+            userData: fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Yuanpin"),
+            cache: fm.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("app.yuanpin.inputmethod.Yuanpin")
+        )
     }
 
     func start() {
@@ -41,15 +58,30 @@ final class EngineHost {
         session = nil
     }
 
+    // MARK: Personal dictionary
+
+    func userWords() throws -> [Engine.UserWord] {
+        try Engine.userWords(paths: paths, contentID: contentID)
+    }
+
+    func remove(_ word: Engine.UserWord) throws {
+        try withSessionsClosed { try Engine.remove(word, paths: paths, contentID: contentID) }
+    }
+
+    func resetLearning() throws {
+        try withSessionsClosed { try Engine.resetLearning(paths: paths, contentID: contentID) }
+    }
+
+    /// Dictionary maintenance needs exclusive access, so the sessions close around it.
+    private func withSessionsClosed(_ body: () throws -> Void) throws {
+        session = nil
+        Engine.flushLearning()
+        defer { rebuild() }
+        try body()
+    }
+
     private func rebuild() {
         session = nil
-        let fm = FileManager.default
-        let dictionary = Bundle.main.resourceURL!.appendingPathComponent("Dictionary")
-        let contentID = (try? String(contentsOf: dictionary.appendingPathComponent("content-id"), encoding: .utf8))?
-            .trimmingCharacters(in: .whitespacesAndNewlines) ?? "default"
-        let support = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Yuanpin")
-        let caches = fm.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("app.yuanpin.inputmethod.Yuanpin")
-        let paths = Engine.Paths(resources: dictionary, userData: support, cache: caches)
         do {
             let start = Date()
             let engine = try Engine(paths: paths, contentID: contentID, options: EngineOptions.make(preferences))

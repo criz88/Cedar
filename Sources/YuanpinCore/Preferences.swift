@@ -1,6 +1,6 @@
 import Foundation
 
-/// User-facing settings. Deliberately small: only what macOS's own Pinyin offers plus shuangpin.
+/// User settings. Everything here maps onto an engine session option or host behaviour.
 public struct Preferences: Codable, Equatable, Sendable {
     public enum Layout: String, Codable, CaseIterable, Sendable {
         case quanpin
@@ -9,14 +9,61 @@ public struct Preferences: Codable, Equatable, Sendable {
         public var isShuangpin: Bool { self != .quanpin }
     }
 
+    /// How picking a candidate changes later ranking (engine `frequency.mode`).
+    public enum FrequencyMode: String, Codable, CaseIterable, Sendable {
+        case disabled, promote, halve, pin, linear
+    }
+
+    public enum Autocorrect: String, Codable, CaseIterable, Sendable {
+        case transposition, neighbor, deletion, insertion
+    }
+
     public var layout: Layout = .quanpin
+    /// Show the typed shuangpin keys inline instead of the quanpin they spell.
+    public var shuangpinShowsKeys = false
     /// Always type ASCII punctuation, like ABC, while still composing Chinese.
     public var halfWidthPunctuation = false
     public var fuzzyPinyin: Set<String> = []
+    public var autocorrect: Set<Autocorrect> = [.transposition, .neighbor]
+    /// English words among the candidates (`hello`, `GitHub`).
+    public var englishCandidates = true
+    /// Emoji among the candidates (你好 → 👋).
+    public var emojiCandidates = true
+    /// After a commit, suggest the next word (macOS Pinyin: 显示联想词语).
+    public var nextWordPrediction = false
+    /// riqi / shijian / xingqi offer today's date, time and weekday.
+    public var dateTimeCandidates = true
+    public var frequencyMode: FrequencyMode = .promote
+    /// Learn new words and their frequency from what you pick.
+    public var learning = true
+    /// Learn which words you use together.
+    public var personalContext = true
+    /// Candidate text size in points; nil follows the system Pinyin setting.
+    public var candidateFontSize: Double?
 
     public init() {}
 
     public static let allFuzzyRules = ["z_zh", "c_ch", "s_sh", "n_l", "f_h", "r_l", "an_ang", "en_eng", "in_ing", "ian_iang", "uan_uang"]
+    public static let fontSizes: [Double] = [14, 16, 18, 24, 36]
+
+    // Settings saved by an older version lack newer keys; those take their defaults.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = Preferences()
+        layout = try c.decodeIfPresent(Layout.self, forKey: .layout) ?? d.layout
+        shuangpinShowsKeys = try c.decodeIfPresent(Bool.self, forKey: .shuangpinShowsKeys) ?? d.shuangpinShowsKeys
+        halfWidthPunctuation = try c.decodeIfPresent(Bool.self, forKey: .halfWidthPunctuation) ?? d.halfWidthPunctuation
+        fuzzyPinyin = try c.decodeIfPresent(Set<String>.self, forKey: .fuzzyPinyin) ?? d.fuzzyPinyin
+        autocorrect = try c.decodeIfPresent(Set<Autocorrect>.self, forKey: .autocorrect) ?? d.autocorrect
+        englishCandidates = try c.decodeIfPresent(Bool.self, forKey: .englishCandidates) ?? d.englishCandidates
+        emojiCandidates = try c.decodeIfPresent(Bool.self, forKey: .emojiCandidates) ?? d.emojiCandidates
+        nextWordPrediction = try c.decodeIfPresent(Bool.self, forKey: .nextWordPrediction) ?? d.nextWordPrediction
+        dateTimeCandidates = try c.decodeIfPresent(Bool.self, forKey: .dateTimeCandidates) ?? d.dateTimeCandidates
+        frequencyMode = try c.decodeIfPresent(FrequencyMode.self, forKey: .frequencyMode) ?? d.frequencyMode
+        learning = try c.decodeIfPresent(Bool.self, forKey: .learning) ?? d.learning
+        personalContext = try c.decodeIfPresent(Bool.self, forKey: .personalContext) ?? d.personalContext
+        candidateFontSize = try c.decodeIfPresent(Double.self, forKey: .candidateFontSize)
+    }
 }
 
 public enum EngineOptions {
@@ -25,23 +72,30 @@ public enum EngineOptions {
         var options: [String: Any] = [
             "scheme": prefs.layout.isShuangpin ? "shuangpin" : "quanpin",
             "enabled_schemes": ["quanpin", "shuangpin"],
-            "autocorrect": ["transposition", "neighbor"],
+            "autocorrect": Preferences.Autocorrect.allCases.filter(prefs.autocorrect.contains).map(\.rawValue),
             "fuzzy_pinyin": prefs.fuzzyPinyin.sorted(),
             // About one collapsed row of the system candidate window.
             "first_page_rows": 6,
-            "next_word_prediction": false,
-            "frequency": ["mode": "promote"],
+            "next_word_prediction": prefs.nextWordPrediction,
+            "frequency": ["mode": prefs.frequencyMode.rawValue],
+            "learning": prefs.learning,
+            "personal_context": prefs.personalContext,
             "punctuation": [
                 "chinese": true,
                 "paired": false,
                 "lock": prefs.halfWidthPunctuation ? "ascii" : "follow",
             ],
-            "english": ["mixed_candidates": false],
-            // macOS Pinyin types Shift+letter literally; no hidden mode switches.
-            "local_modes": ["shift_letter_entry": false],
+            "english": ["mixed_candidates": prefs.englishCandidates],
+            "expressive": ["emoji_candidates": prefs.emojiCandidates],
+            "local_modes": [
+                // macOS Pinyin types Shift+letter literally; no hidden mode switches.
+                "shift_letter_entry": false,
+                "date_time_inline": prefs.dateTimeCandidates,
+                "date_time_menu": false,
+            ],
         ]
         if prefs.layout.isShuangpin {
-            options["shuangpin"] = ["profile": prefs.layout.rawValue, "preedit_shows_keys": false]
+            options["shuangpin"] = ["profile": prefs.layout.rawValue, "preedit_shows_keys": prefs.shuangpinShowsKeys]
         }
         return options
     }

@@ -15,7 +15,7 @@ struct InputSessionTests {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("yuanpin-tests")
         let paths = Engine.Paths(
-            resources: root.appendingPathComponent("Vendor/data"),
+            resources: try resources(root: root, tmp: tmp),
             userData: tmp.appendingPathComponent("user"),
             cache: tmp.appendingPathComponent("cache")
         )
@@ -27,6 +27,20 @@ struct InputSessionTests {
         session.tables = try SortingTables(directory: root.appendingPathComponent("App/Resources/Tables"))
         session.chaizi = try ChaiziLookup(paths: paths, contentID: "tests")
         return session
+    }
+
+    /// The vendored data plus our generated emoji database, as the app bundles them. Copies, not
+    /// symlinks: the engine refuses resource paths that resolve elsewhere. APFS clones them.
+    static func resources(root: URL, tmp: URL) throws -> URL {
+        let dir = tmp.appendingPathComponent("resources")
+        let fm = FileManager.default
+        let others = root.appendingPathComponent("App/Resources/Engine/msime-others.db")
+        let copied = dir.appendingPathComponent("msime-others.db")
+        if let a = try? fm.contentsEqual(atPath: others.path, andPath: copied.path), a { return dir }
+        try? fm.removeItem(at: dir)
+        try fm.copyItem(at: root.appendingPathComponent("Vendor/data"), to: dir)
+        try fm.copyItem(at: others, to: copied)
+        return dir
     }
 
     @discardableResult
@@ -254,6 +268,86 @@ struct InputSessionTests {
         session.sortingMode = .radical
         type("h")
         #expect(session.sortingMode == .frequency)
+    }
+
+    @Test func emojiFollowsTheMatchingWord() {
+        type("nihao")
+        #expect(Array(words.prefix(2)) == ["你好", "👋"])
+    }
+
+    @Test func englishWordsAreCandidates() {
+        type("github")
+        #expect(words.first == "GitHub")
+        _ = session.handle(.escape)
+        type("hello")
+        #expect(words.first == "hello")
+    }
+
+    @Test func englishAndEmojiCanBeTurnedOff() throws {
+        var prefs = Preferences()
+        prefs.englishCandidates = false
+        prefs.emojiCandidates = false
+        let session = try Self.makeSession(prefs)
+        _ = "nihao".map { session.handle(.char($0)) }
+        #expect(!(session.candidates?.words.contains("👋") ?? false))
+        _ = session.handle(.escape)
+        _ = "github".map { session.handle(.char($0)) }
+        #expect(!(session.candidates?.words.contains("GitHub") ?? false))
+    }
+
+    @Test func predictionOffersNextWordsPickedByNumber() throws {
+        var prefs = Preferences()
+        prefs.nextWordPrediction = true
+        let session = try Self.makeSession(prefs)
+        _ = "nihao".map { session.handle(.char($0)) }
+        #expect(session.handle(.space).commit == "你好")
+        #expect(session.isPredicting)
+        let first = try #require(session.candidates?.words.first)
+        #expect(session.handle(.char("1")) == Update(handled: true, command: .number(1)))
+        #expect(session.select(index: 0).commit == first)
+    }
+
+    @Test func predictionGivesWayToTyping() throws {
+        var prefs = Preferences()
+        prefs.nextWordPrediction = true
+        let session = try Self.makeSession(prefs)
+        _ = "nihao".map { session.handle(.char($0)) }
+        _ = session.handle(.space)
+        #expect(session.handle(.space) == .passThrough, "space is not a pick")
+        #expect(!session.isPredicting)
+        _ = "nihao".map { session.handle(.char($0)) }
+        _ = session.handle(.space)
+        _ = session.handle(.char("w"))
+        #expect(session.isComposing && !session.isPredicting)
+    }
+
+    @Test func savedPreferencesWithoutNewKeysStillDecode() throws {
+        let old = #"{"layout":"xiaohe","halfWidthPunctuation":true,"fuzzyPinyin":["z_zh"]}"#
+        let prefs = try JSONDecoder().decode(Preferences.self, from: Data(old.utf8))
+        #expect(prefs.layout == .xiaohe && prefs.halfWidthPunctuation && prefs.englishCandidates)
+    }
+
+    @Test func personalDictionaryListsAndForgetsLearnedWords() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("yuanpin-dict-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: tmp) }
+        let paths = Engine.Paths(resources: try Self.resources(root: root, tmp: FileManager.default.temporaryDirectory.appendingPathComponent("yuanpin-tests")),
+                                 userData: tmp.appendingPathComponent("user"), cache: tmp.appendingPathComponent("cache"))
+        do {
+            let engine = try Engine(paths: paths, contentID: "dict", options: EngineOptions.make(Preferences()))
+            let session = InputSession(engine: engine, preferences: Preferences())
+            _ = "woaishurufa".map { session.handle(.char($0)) }
+            let sentence = try #require(session.candidates?.items.first)
+            _ = session.select(index: 0)
+            #expect(!sentence.text.isEmpty)
+        }
+        Engine.flushLearning()
+        let learned = try Engine.userWords(paths: paths, contentID: "dict")
+        #expect(!learned.isEmpty, "the picked sentence became a personal word")
+        try Engine.remove(learned[0], paths: paths, contentID: "dict")
+        #expect(try Engine.userWords(paths: paths, contentID: "dict").count == learned.count - 1)
+        try Engine.resetLearning(paths: paths, contentID: "dict")
+        #expect(try Engine.userWords(paths: paths, contentID: "dict").isEmpty)
     }
 
     @Test func caretMapsThroughSeparators() {
