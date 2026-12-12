@@ -2,46 +2,119 @@ import AppKit
 import SwiftUI
 import YuanpinCore
 
-/// The settings window: a toolbar of panes, like most Mac apps' Settings. Every pane edits
+/// The settings window: a toolbar of panes, like most Mac apps' Settings. Switching panes swaps
+/// the content at once and lets AppKit animate the window to the new pane's size from a fixed top
+/// edge, which is how the system's own settings windows behave. Every pane edits
 /// `EngineHost.preferences`, which applies changes immediately.
-final class SettingsWindowController: NSWindowController, NSWindowDelegate {
+final class SettingsWindowController: NSWindowController, NSToolbarDelegate {
     static let shared = SettingsWindowController()
 
+    private struct Pane {
+        let id: NSToolbarItem.Identifier
+        let title: String
+        let symbol: String
+        let make: () -> AnyView
+    }
+
+    private let panes: [Pane] = [
+        Pane(id: .init("general"), title: String(localized: "General"), symbol: "gearshape") { AnyView(GeneralPane()) },
+        Pane(id: .init("candidates"), title: String(localized: "Candidates"), symbol: "character.textbox") { AnyView(CandidatesPane()) },
+        Pane(id: .init("fuzzy"), title: String(localized: "Fuzzy Pinyin"), symbol: "ear") { AnyView(FuzzyPinyinPane()) },
+        Pane(id: .init("dictionary"), title: String(localized: "Dictionary"), symbol: "books.vertical") { AnyView(DictionaryPane()) },
+        Pane(id: .init("about"), title: String(localized: "About"), symbol: "info.circle") { AnyView(AboutPane()) },
+    ]
+    /// Panes are built the first time they are shown.
+    private var controllers: [NSToolbarItem.Identifier: NSHostingController<AnyView>] = [:]
+    private var current: NSHostingController<AnyView>?
+
     private init() {
-        let tabs = NSTabViewController()
-        tabs.tabStyle = .toolbar
-        tabs.transitionOptions = [.crossfade, .allowUserInteraction]
-        func pane(_ title: String, _ symbol: String, _ view: some View) {
-            let host = NSHostingController(rootView: view.environmentObject(SettingsModel.shared))
-            host.sizingOptions = [.preferredContentSize]
-            host.title = title
-            let item = NSTabViewItem(viewController: host)
-            item.label = title
-            item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: title)
-            tabs.addTabViewItem(item)
-        }
-        pane(String(localized: "General"), "gearshape", GeneralPane())
-        pane(String(localized: "Candidates"), "character.textbox", CandidatesPane())
-        pane(String(localized: "Fuzzy Pinyin"), "ear", FuzzyPinyinPane())
-        pane(String(localized: "Dictionary"), "books.vertical", DictionaryPane())
-        pane(String(localized: "About"), "info.circle", AboutPane())
-        let window = NSWindow(contentViewController: tabs)
-        window.styleMask = [.titled, .closable]
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 520, height: 300),
+                              styleMask: [.titled, .closable], backing: .buffered, defer: true)
         window.toolbarStyle = .preference
+        window.isReleasedWhenClosed = false
+        window.contentView = NSView()
         super.init(window: window)
-        window.delegate = self
+        let toolbar = NSToolbar(identifier: "settings")
+        toolbar.delegate = self
+        toolbar.displayMode = .iconAndLabel
+        toolbar.allowsUserCustomization = false
+        window.toolbar = toolbar
+        select(panes[0].id, animate: false)
     }
 
     required init?(coder: NSCoder) { fatalError() }
 
     func show(pane: Int? = nil) {
-        if let pane, let tabs = contentViewController as? NSTabViewController, tabs.tabViewItems.indices.contains(pane) {
-            tabs.selectedTabViewItemIndex = pane
-        }
+        if let pane, panes.indices.contains(pane) { select(panes[pane].id, animate: window?.isVisible == true) }
         NSApp.activate()
         if window?.isVisible != true { window?.center() }
         showWindow(nil)
         window?.makeKeyAndOrderFront(nil)
+    }
+
+    @objc private func toolbarItemClicked(_ sender: NSToolbarItem) {
+        select(sender.itemIdentifier, animate: true)
+    }
+
+    private func select(_ id: NSToolbarItem.Identifier, animate: Bool) {
+        guard let window, let pane = panes.first(where: { $0.id == id }), let content = window.contentView else { return }
+        window.toolbar?.selectedItemIdentifier = id
+        window.title = pane.title
+        let controller = controllers[id] ?? {
+            let host = NSHostingController(rootView: AnyView(pane.make().environmentObject(SettingsModel.shared)))
+            host.sizingOptions = [.preferredContentSize]
+            controllers[id] = host
+            return host
+        }()
+        guard controller !== current else { return }
+        current?.view.removeFromSuperview()
+        current = controller
+        let size = controller.view.fittingSize
+        // Pinned to the top edge: while the window grows or shrinks, only its bottom moves.
+        controller.view.frame = NSRect(x: 0, y: content.bounds.height - size.height, width: size.width, height: size.height)
+        controller.view.autoresizingMask = [.minYMargin]
+        content.addSubview(controller.view)
+        resize(to: size, animate: animate)
+    }
+
+    /// For panes that change height themselves (fuzzy pinyin's list): animate to the new height.
+    func fitCurrentPane() {
+        DispatchQueue.main.async { [self] in
+            guard let view = current?.view else { return }
+            view.layoutSubtreeIfNeeded()
+            resize(to: view.fittingSize, animate: true)
+        }
+    }
+
+    private func resize(to size: NSSize, animate: Bool) {
+        guard let window, let view = current?.view, size.height > 0 else { return }
+        let target = window.frameRect(forContentRect: NSRect(origin: .zero, size: size))
+        var frame = window.frame
+        guard abs(frame.height - target.height) > 0.5 || abs(frame.width - target.width) > 0.5 else { return }
+        frame.origin.y += frame.height - target.height
+        frame.size = target.size
+        view.setFrameSize(size)
+        window.setFrame(frame, display: true, animate: animate && window.isVisible)
+        view.setFrameOrigin(NSPoint(x: 0, y: 0))
+        // The animation runs its own event loop; catch up if the pane changed size meanwhile.
+        let settled = view.fittingSize
+        if settled != size { resize(to: settled, animate: animate) }
+    }
+
+    // MARK: NSToolbarDelegate
+
+    func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] { panes.map(\.id) }
+    func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] { panes.map(\.id) }
+    func toolbarSelectableItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] { panes.map(\.id) }
+
+    func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier id: NSToolbarItem.Identifier, willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? {
+        guard let pane = panes.first(where: { $0.id == id }) else { return nil }
+        let item = NSToolbarItem(itemIdentifier: id)
+        item.label = pane.title
+        item.image = NSImage(systemSymbolName: pane.symbol, accessibilityDescription: pane.title)
+        item.target = self
+        item.action = #selector(toolbarItemClicked(_:))
+        return item
     }
 }
 
@@ -150,18 +223,25 @@ private struct FuzzyPinyinPane: View {
     @EnvironmentObject var model: SettingsModel
 
     var body: some View {
+        let enabled = model.preferences.fuzzyPinyinEnabled
         Form {
             Section {
-                ForEach(Preferences.allFuzzyRules, id: \.self) { rule in
-                    Toggle(rule.replacingOccurrences(of: "_", with: " = "), isOn: model.binding(\.fuzzyPinyin, contains: rule))
+                Toggle(isOn: model.binding(\.fuzzyPinyinEnabled)) {
+                    Text("Fuzzy Pinyin")
+                    Text("Treat these sounds as the same when matching what you type.")
                 }
-            } footer: {
-                Text("Treat these sounds as the same when matching what you type.")
-                    .foregroundStyle(.secondary)
+            }
+            if enabled {
+                Section {
+                    ForEach(Preferences.allFuzzyRules, id: \.self) { rule in
+                        Toggle(rule.replacingOccurrences(of: "_", with: " = "), isOn: model.binding(\.fuzzyPinyin, contains: rule))
+                    }
+                }
             }
         }
         .formStyle(.grouped)
-        .frame(width: paneWidth, height: 560)
+        .frame(width: paneWidth, height: enabled ? 600 : 110)
+        .onChange(of: enabled) { SettingsWindowController.shared.fitCurrentPane() }
     }
 }
 

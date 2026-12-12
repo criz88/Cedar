@@ -325,6 +325,21 @@ struct InputSessionTests {
         let old = #"{"layout":"xiaohe","halfWidthPunctuation":true,"fuzzyPinyin":["z_zh"]}"#
         let prefs = try JSONDecoder().decode(Preferences.self, from: Data(old.utf8))
         #expect(prefs.layout == .xiaohe && prefs.halfWidthPunctuation && prefs.englishCandidates)
+        #expect(prefs.fuzzyPinyinEnabled && prefs.fuzzyPinyin == ["z_zh"], "a chosen rule meant fuzzy pinyin was on")
+        let none = try JSONDecoder().decode(Preferences.self, from: Data(#"{"fuzzyPinyin":[]}"#.utf8))
+        #expect(!none.fuzzyPinyinEnabled && none.fuzzyPinyin.count == Preferences.allFuzzyRules.count, "turning it on covers every pair")
+    }
+
+    @Test func fuzzyPinyinMasterSwitchGatesTheRules() throws {
+        var prefs = Preferences()
+        #expect(EngineOptions.make(prefs)["fuzzy_pinyin"] as? [String] == [])
+        prefs.fuzzyPinyinEnabled = true
+        #expect((EngineOptions.make(prefs)["fuzzy_pinyin"] as? [String])?.count == Preferences.allFuzzyRules.count)
+        let fuzzy = try Self.makeSession(prefs)
+        _ = "sanghai".map { fuzzy.handle(.char($0)) }
+        #expect(fuzzy.candidates?.words.prefix(5).contains("上海") == true, "s typed for sh still finds 上海")
+        type("sanghai")
+        #expect(session.candidates?.words.prefix(5).contains("上海") == false, "off by default")
     }
 
     @Test func personalDictionaryListsAndForgetsLearnedWords() throws {

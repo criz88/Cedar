@@ -23,7 +23,9 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var shuangpinShowsKeys = false
     /// Always type ASCII punctuation, like ABC, while still composing Chinese.
     public var halfWidthPunctuation = false
-    public var fuzzyPinyin: Set<String> = []
+    /// Fuzzy pinyin as a whole; `fuzzyPinyin` holds which sound pairs it covers.
+    public var fuzzyPinyinEnabled = false
+    public var fuzzyPinyin = Set(Preferences.allFuzzyRules)
     public var autocorrect: Set<Autocorrect> = [.transposition, .neighbor]
     /// English words among the candidates (`hello`, `GitHub`).
     public var englishCandidates = true
@@ -53,7 +55,10 @@ public struct Preferences: Codable, Equatable, Sendable {
         layout = try c.decodeIfPresent(Layout.self, forKey: .layout) ?? d.layout
         shuangpinShowsKeys = try c.decodeIfPresent(Bool.self, forKey: .shuangpinShowsKeys) ?? d.shuangpinShowsKeys
         halfWidthPunctuation = try c.decodeIfPresent(Bool.self, forKey: .halfWidthPunctuation) ?? d.halfWidthPunctuation
-        fuzzyPinyin = try c.decodeIfPresent(Set<String>.self, forKey: .fuzzyPinyin) ?? d.fuzzyPinyin
+        let rules = try c.decodeIfPresent(Set<String>.self, forKey: .fuzzyPinyin)
+        // Before the master switch existed, any chosen rule meant fuzzy pinyin was on.
+        fuzzyPinyinEnabled = try c.decodeIfPresent(Bool.self, forKey: .fuzzyPinyinEnabled) ?? !(rules ?? []).isEmpty
+        fuzzyPinyin = rules.flatMap { $0.isEmpty ? nil : $0 } ?? d.fuzzyPinyin
         autocorrect = try c.decodeIfPresent(Set<Autocorrect>.self, forKey: .autocorrect) ?? d.autocorrect
         englishCandidates = try c.decodeIfPresent(Bool.self, forKey: .englishCandidates) ?? d.englishCandidates
         emojiCandidates = try c.decodeIfPresent(Bool.self, forKey: .emojiCandidates) ?? d.emojiCandidates
@@ -73,7 +78,7 @@ public enum EngineOptions {
             "scheme": prefs.layout.isShuangpin ? "shuangpin" : "quanpin",
             "enabled_schemes": ["quanpin", "shuangpin"],
             "autocorrect": Preferences.Autocorrect.allCases.filter(prefs.autocorrect.contains).map(\.rawValue),
-            "fuzzy_pinyin": prefs.fuzzyPinyin.sorted(),
+            "fuzzy_pinyin": prefs.fuzzyPinyinEnabled ? prefs.fuzzyPinyin.sorted() : [],
             // About one collapsed row of the system candidate window.
             "first_page_rows": 6,
             "next_word_prediction": prefs.nextWordPrediction,
