@@ -81,6 +81,15 @@ struct InputSessionTests {
         #expect(session.handle(.char("0")) == Update(handled: true), "0 is not a selection key")
     }
 
+    @Test func pickAfterDigitUsesTheCurrentRevision() {
+        type("shi")
+        let list = session.candidates
+        let third = words[2]
+        #expect(session.handle(.char("3")).command == .number(3))
+        #expect(session.candidates == list, "a digit does not change the list the window shows")
+        #expect(session.select(index: 2).commit == third)
+    }
+
     @Test func selectByIndexCommits() {
         type("ni")
         let second = words[1]

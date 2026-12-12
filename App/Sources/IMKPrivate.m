@@ -25,6 +25,7 @@ BOOL YPCandidateWindowSupported(void) {
     SEL required[] = {
         @selector(setDelegate:), @selector(setCandidateListDictionary:), @selector(setSortingModes:),
         @selector(setSelectedSortingMode:userInitiated:), @selector(setInlineText:), @selector(setWindowLevel:),
+        @selector(setFontSize:), @selector(setTitleAttributes:),
         @selector(numberKeyPressed:), @selector(isExpanded), @selector(moveUp:), @selector(moveDown:),
         @selector(moveLeft:), @selector(moveRight:), @selector(pageUp:), @selector(pageDown:),
         @selector(selectNextSortingMethod), @selector(selectPreviousSortingMethod),

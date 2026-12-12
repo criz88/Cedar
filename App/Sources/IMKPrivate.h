@@ -33,6 +33,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)setSortingModes:(NSArray<NSString *> *)modes;
 - (void)setSelectedSortingMode:(NSString *)mode userInitiated:(BOOL)userInitiated;
 - (void)setInlineText:(nullable NSAttributedString *)text;
+- (void)setFontSize:(double)size;
+- (void)setTitleAttributes:(nullable NSDictionary<NSAttributedStringKey, id> *)attributes;
 - (void)setWindowLevel:(unsigned long long)level;
 - (void)setAppearance:(nullable NSAppearance *)appearance;
 - (BOOL)numberKeyPressed:(NSUInteger)number;

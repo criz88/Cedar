@@ -29,16 +29,29 @@ enum CandidateSmokeTest {
             print(ok ? "ok  " : "FAIL", what)
             if !ok { failures.append(what) }
         }
+        /// Prints the panel frames IMK animates through, to compare against the system Pinyin.
+        func sampleFrames(_ label: String) {
+            var frames: [NSRect] = []
+            let timer = Timer(timeInterval: 1.0 / 120, repeats: true) { _ in
+                if let panel = NSApp.windows.first(where: { $0.isVisible && $0.className == "IMKUIPanel" }),
+                   frames.last != panel.frame { frames.append(panel.frame) }
+            }
+            RunLoop.main.add(timer, forMode: .common)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                timer.invalidate()
+                print("     \(label): \(frames.count) frames", frames.map { "\(Int($0.minY)),\(Int($0.height))" }.joined(separator: " "))
+            }
+        }
         let steps: [(String, () -> Void, () -> Void)] = [
-            ("show", { window.show(CandidateList(revision: 1, words: words), inlineText: "hou xuan", client: nil) },
+            ("show", { window.show(CandidateList(id: 1, words: words), inlineText: "hou xuan", client: nil) },
              { check(recorder.highlighted.last == 0, "first candidate highlighted on show") }),
             ("right", { window.perform(.right) }, { check(recorder.highlighted.last == 1, "Right moves to the second candidate") }),
-            ("down", { window.perform(.lineDown) }, { check(window.isExpanded, "Down expands the window") }),
+            ("down", { window.perform(.lineDown); sampleFrames("expand") }, { check(window.isExpanded, "Down expands the window") }),
             ("down", { window.perform(.lineDown) }, { check((recorder.highlighted.last ?? 0) > 1, "Down moves to the next line") }),
             ("up", { window.perform(.lineUp) }, {}),
-            ("up", { window.perform(.lineUp) }, { check(!window.isExpanded, "Up on the first line collapses") }),
+            ("up", { window.perform(.lineUp); sampleFrames("collapse") }, { check(!window.isExpanded, "Up on the first line collapses") }),
             ("number", { window.perform(.number(2)) }, { check(!recorder.selected.isEmpty, "number key picks a candidate") }),
-            ("replace", { window.show(CandidateList(revision: 2, words: Array(words.reversed())), inlineText: "x", client: nil) },
+            ("replace", { window.show(CandidateList(id: 2, words: Array(words.reversed())), inlineText: "x", client: nil) },
              { check(recorder.highlighted.last == 0, "new list highlights its first candidate") }),
             ("hide", { window.hide() }, {}),
         ]

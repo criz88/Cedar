@@ -48,7 +48,9 @@ final class InputController: IMKInputController {
 /// Translates between IMK and the shared `InputSession`, and drives the candidate window.
 final class ClientHandler: CandidateWindowDelegate {
     private unowned let controller: IMKInputController
-    private var hasMarkedText = false
+    /// What the client currently shows inline; unchanged compositions are not re-sent, so moving
+    /// through candidates never makes the client relayout under the animating window.
+    private var shownComposition: Composition?
 
     init(controller: IMKInputController) {
         self.controller = controller
@@ -99,9 +101,12 @@ final class ClientHandler: CandidateWindowDelegate {
         }
         session.isWindowExpanded = window?.isExpanded ?? false
         let update = session.handle(key)
-        render(update, client: client)
-        // The window moves its own highlight and reports back through CandidateWindowDelegate.
-        if let command = update.command { window?.perform(command) }
+        if let command = update.command {
+            // The window moves its own highlight and reports back through CandidateWindowDelegate.
+            window?.perform(command)
+        } else {
+            render(update, client: client)
+        }
         return update.handled
     }
 
@@ -115,18 +120,18 @@ final class ClientHandler: CandidateWindowDelegate {
         let notFound = NSRange(location: NSNotFound, length: NSNotFound)
         if !update.commit.isEmpty {
             client.insertText(update.commit, replacementRange: notFound)
-            hasMarkedText = false
+            shownComposition = nil
         }
-        if let composition = session.composition {
+        let composition = session.composition
+        if let composition, composition != shownComposition {
             let range = NSRange(location: 0, length: composition.text.utf16.count)
             let attributes = controller.mark(forStyle: kTSMHiliteSelectedRawText, at: range) as? [NSAttributedString.Key: Any]
             let text = NSAttributedString(string: composition.text, attributes: attributes)
             client.setMarkedText(text, selectionRange: NSRange(location: composition.caret, length: 0), replacementRange: notFound)
-            hasMarkedText = true
-        } else if hasMarkedText {
+        } else if composition == nil, shownComposition != nil {
             client.setMarkedText("", selectionRange: NSRange(location: 0, length: 0), replacementRange: notFound)
-            hasMarkedText = false
         }
+        shownComposition = composition
         if let list = session.candidates, let window {
             window.delegate = self
             window.show(list, inlineText: session.composition?.text ?? "", client: client)

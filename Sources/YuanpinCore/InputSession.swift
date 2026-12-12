@@ -22,13 +22,13 @@ public struct Composition: Equatable, Sendable {
     public var caret: Int
 }
 
-/// The candidates the window should show. `revision` changes whenever the list does.
+/// The candidates the window should show. `id` changes whenever the list does, and only then.
 public struct CandidateList: Equatable, Sendable {
-    public var revision: UInt64
+    public var id: UInt64
     public var words: [String]
 
-    public init(revision: UInt64, words: [String]) {
-        self.revision = revision
+    public init(id: UInt64, words: [String]) {
+        self.id = id
         self.words = words
     }
 }
@@ -76,6 +76,9 @@ public final class InputSession {
 
     private var state = Engine.State()
     private var cachedList: CandidateList?
+    /// Bumped when the engine's candidates change. The engine's own revision also moves on keys
+    /// that leave the list as it was (a digit it does not spell with), so it cannot identify the list.
+    private var listID: UInt64 = 0
     /// The user moved the highlight since the list last changed; `-` then pages back instead of typing.
     private var hasNavigated = false
     /// Last character we know reached the client, for smart half-width punctuation after digits.
@@ -107,9 +110,9 @@ public final class InputSession {
     /// The full candidate list for the current composition, or nil when there is nothing to show.
     public var candidates: CandidateList? {
         guard hasCandidates else { return nil }
-        if let cachedList, cachedList.revision == state.revision { return cachedList }
+        if let cachedList, cachedList.id == listID { return cachedList }
         let words = (0..<state.candidateCount).map { engine.candidate($0, revision: state.revision)?.word ?? "" }
-        let list = CandidateList(revision: state.revision, words: words)
+        let list = CandidateList(id: listID, words: words)
         cachedList = list
         return list
     }
@@ -230,6 +233,8 @@ public final class InputSession {
             if result.handled || result.commit != nil {
                 return Update(handled: true, commit: apply(result))
             }
+            // Unhandled characters still advance the revision; later picks must use the new one.
+            state.revision = result.revision
             guard hasCandidates, let digit = c.wholeNumberValue, (1...9).contains(digit) else { return .consumed }
             return Update(handled: true, command: .number(digit))
         }
@@ -268,6 +273,7 @@ public final class InputSession {
         let previous = state.revision
         state = engine.state()
         if state.revision != previous {
+            listID += 1
             highlightedIndex = 0
             hasNavigated = false
             // Single-letter quanpin starts with a short list; the window scrolls freely, so take it all.

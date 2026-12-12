@@ -35,7 +35,7 @@ final class CandidateWindow: NSObject, YPCandidatesDelegate {
 
     private let candidates: IMKCandidates
     private var objects: [AnyObject] = []
-    private var shownRevision: UInt64?
+    private var shownListID: UInt64?
 
     private init(candidates: IMKCandidates) {
         self.candidates = candidates
@@ -43,6 +43,23 @@ final class CandidateWindow: NSObject, YPCandidatesDelegate {
         YPCatch {
             candidates.setDelegate(self)
             candidates.setSortingModes(Self.sortingModes)
+        }
+        applyFontSize()
+    }
+
+    /// Candidate text size, shared with macOS Pinyin's own "Font size" setting.
+    private static var systemFontSize: CGFloat {
+        let size = UserDefaults(suiteName: "com.apple.inputmethod.CoreChineseEngineFramework")?.double(forKey: "fontSize") ?? 0
+        return size >= 12 && size <= 36 ? size : 16
+    }
+
+    /// As -[CIMBaseEngine updateCandidateController:]: the size, and the Chinese UI system font.
+    private func applyFontSize() {
+        let size = Self.systemFontSize
+        let font = CTFontCreateUIFontForLanguage(.system, size, "zh-Hans" as CFString) as NSFont? ?? .systemFont(ofSize: size)
+        YPCatch {
+            candidates.setFontSize(Double(size))
+            candidates.setTitleAttributes([.font: font])
         }
     }
 
@@ -56,9 +73,10 @@ final class CandidateWindow: NSObject, YPCandidatesDelegate {
 
     /// Shows `list` under the composition. A list already on screen keeps its highlight and scroll.
     func show(_ list: CandidateList, inlineText: String, client: (any IMKTextInput)?) {
-        guard list.revision != shownRevision || !candidates.isVisible() else { return }
+        guard list.id != shownListID || !candidates.isVisible() else { return }
+        if !candidates.isVisible() { applyFontSize() }
         objects = YPMakeCandidates(list.words) as [AnyObject]
-        shownRevision = list.revision
+        shownListID = list.id
         let shown = YPCatch {
             // Same level IMKCandidateBasedInputController uses: the client window's own.
             if let client { candidates.setWindowLevel(UInt64(max(0, client.windowLevel()))) }
@@ -71,7 +89,7 @@ final class CandidateWindow: NSObject, YPCandidatesDelegate {
     }
 
     func hide() {
-        shownRevision = nil
+        shownListID = nil
         guard candidates.isVisible() else { return }
         YPCatch { candidates.hide() }
     }
