@@ -42,14 +42,12 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         split.addSplitViewItem(sidebarItem)
         split.addSplitViewItem(NSSplitViewItem(viewController: detail))
 
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 760, height: 540),
-                              styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
-                              backing: .buffered, defer: true)
+        let window = SettingsWindow(contentRect: NSRect(x: 0, y: 0, width: 760, height: 540),
+                                    styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+                                    backing: .buffered, defer: true)
         window.contentViewController = split
         window.setContentSize(NSSize(width: 760, height: 540))
         window.contentMinSize = NSSize(width: 640, height: 420)
-        window.toolbarStyle = .unified
-        window.toolbar = NSToolbar(identifier: "settings")
         window.isReleasedWhenClosed = false
         window.setFrameAutosaveName("YuanpinSettings")
         super.init(window: window)
@@ -75,6 +73,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     private func select(_ index: Int) {
         let section = Self.sections[index]
         window?.title = section.title
+        detail.title = section.title
         detail.show(key: index, make: section.make)
     }
 
@@ -84,14 +83,78 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     }
 }
 
-/// Hosts one section's controller at a time; each is built on first use and kept.
+/// A window whose title bar is `headerHeight` tall with the traffic lights centred in it. The
+/// standard toolbar styles are fixed heights (unified is too tall, compact too short), so there is
+/// no toolbar: the title bar is transparent, the header is drawn by the panes' container, and the
+/// buttons are re-centred whenever AppKit lays the title bar out.
+final class SettingsWindow: NSWindow {
+    static let headerHeight: CGFloat = 52
+
+    override init(contentRect: NSRect, styleMask: NSWindow.StyleMask, backing: NSWindow.BackingStoreType, defer flag: Bool) {
+        super.init(contentRect: contentRect, styleMask: styleMask, backing: backing, defer: flag)
+        titlebarAppearsTransparent = true
+        titleVisibility = .hidden
+    }
+
+    override func layoutIfNeeded() {
+        super.layoutIfNeeded()
+        centreTrafficLights()
+    }
+
+    override func setFrame(_ frameRect: NSRect, display flag: Bool) {
+        super.setFrame(frameRect, display: flag)
+        centreTrafficLights()
+    }
+
+    private func centreTrafficLights() {
+        guard let close = standardWindowButton(.closeButton), let titlebar = close.superview,
+              let container = titlebar.superview, !styleMask.contains(.fullScreen) else { return }
+        let height = Self.headerHeight
+        if container.frame.height != height {
+            container.frame = NSRect(x: 0, y: frame.height - height, width: frame.width, height: height)
+            titlebar.frame = container.bounds
+        }
+        for type in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+            guard let button = standardWindowButton(type) else { continue }
+            let y = ((height - button.frame.height) / 2).rounded()
+            if button.frame.origin.y != y { button.setFrameOrigin(NSPoint(x: button.frame.origin.x, y: y)) }
+        }
+    }
+}
+
+/// The header with the section title, above one section's controller at a time; each controller
+/// is built on first use and kept.
 private final class DetailViewController: NSViewController {
     private var controllers: [Int: NSViewController] = [:]
     private var current: NSViewController?
+    private let titleLabel = NSTextField(labelWithString: "")
+    private let body = NSView()
 
-    override func loadView() { view = NSView() }
+    override var title: String? {
+        didSet { titleLabel.stringValue = title ?? "" }
+    }
+
+    override func loadView() {
+        let root = NSView()
+        titleLabel.font = .systemFont(ofSize: 15, weight: .semibold)
+        titleLabel.textColor = .labelColor
+        for view in [titleLabel, body] {
+            view.translatesAutoresizingMaskIntoConstraints = false
+            root.addSubview(view)
+        }
+        NSLayoutConstraint.activate([
+            titleLabel.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 20),
+            titleLabel.centerYAnchor.constraint(equalTo: root.topAnchor, constant: SettingsWindow.headerHeight / 2),
+            body.topAnchor.constraint(equalTo: root.topAnchor, constant: SettingsWindow.headerHeight),
+            body.bottomAnchor.constraint(equalTo: root.bottomAnchor),
+            body.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            body.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+        ])
+        view = root
+    }
 
     func show(key: Int, make: () -> NSViewController) {
+        _ = view
         let controller = controllers[key] ?? make()
         controllers[key] = controller
         guard controller !== current else { return }
@@ -99,12 +162,12 @@ private final class DetailViewController: NSViewController {
         current?.removeFromParent()
         addChild(controller)
         controller.view.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(controller.view)
+        body.addSubview(controller.view)
         NSLayoutConstraint.activate([
-            controller.view.topAnchor.constraint(equalTo: view.topAnchor),
-            controller.view.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            controller.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            controller.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            controller.view.topAnchor.constraint(equalTo: body.topAnchor),
+            controller.view.bottomAnchor.constraint(equalTo: body.bottomAnchor),
+            controller.view.leadingAnchor.constraint(equalTo: body.leadingAnchor),
+            controller.view.trailingAnchor.constraint(equalTo: body.trailingAnchor),
         ])
         current = controller
     }
@@ -126,6 +189,9 @@ private final class SidebarViewController: NSViewController, NSTableViewDataSour
         scroll.documentView = table
         scroll.drawsBackground = false
         scroll.hasVerticalScroller = false
+        // The list starts below the window's header, level with the panes.
+        scroll.automaticallyAdjustsContentInsets = false
+        scroll.contentInsets = NSEdgeInsets(top: SettingsWindow.headerHeight, left: 0, bottom: 0, right: 0)
         view = scroll
         table.selectRowIndexes([0], byExtendingSelection: false)
     }
