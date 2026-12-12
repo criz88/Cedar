@@ -1,0 +1,237 @@
+import CMSIMEEngine
+import Foundation
+
+/// Thin Swift wrapper over the msime-engine C ABI. Every string the C side lends us is copied
+/// out immediately, so nothing borrowed outlives the call that produced it.
+public final class Engine {
+    public struct Paths: Sendable, Equatable {
+        public var resources: URL
+        public var userData: URL
+        public var cache: URL
+
+        public init(resources: URL, userData: URL, cache: URL) {
+            self.resources = resources
+            self.userData = userData
+            self.cache = cache
+        }
+    }
+
+    public struct Failure: Error, CustomStringConvertible {
+        public let step: String
+        public let status: Int32
+        public let message: String
+        public var description: String { "\(step) failed (\(status)): \(message)" }
+    }
+
+    public struct Result: Equatable, Sendable {
+        public var handled: Bool
+        public var commit: String?
+        public var revision: UInt64
+
+        static let unhandled = Result(handled: false, commit: nil, revision: 0)
+    }
+
+    public struct State: Equatable, Sendable {
+        public var revision: UInt64 = 0
+        public var candidateCount = 0
+        public var isPrediction = false
+        public var takesSeparator = false
+        public var preedit = ""
+        public var editingText = ""
+        public var caretByte = 0
+        public var conversion = ""
+        public var spellingSymbols = ""
+
+        public var isComposing: Bool { !editingText.isEmpty || (candidateCount > 0 && !isPrediction) }
+    }
+
+    public struct Candidate: Equatable, Sendable {
+        public var word: String
+        public var code: String
+        public var annotation: String
+    }
+
+    public enum Command: UInt32 {
+        case backspace = 0
+        case commitRaw = 2
+        case cancel = 3
+        case moveLeft = 4
+        case moveRight = 5
+        case moveHome = 6
+        case moveEnd = 7
+        case deleteForward = 8
+        case commitRawWithoutLearning = 14
+    }
+
+    public enum IntOption: UInt32 {
+        case chinesePunctuation = 1
+        case pairedPunctuation = 2
+        case punctuationLock = 3
+        case predictionAllowed = 8
+        case firstPageRows = 9
+    }
+
+    public static var version: String { String(cString: msime_engine_version()) }
+
+    private let session: OpaquePointer
+
+    /// Prepares the runtime generation for `contentID` and opens a session.
+    /// `options` is merged into the session options JSON (`version` and `paths` are filled in here).
+    public init(paths: Paths, contentID: String, options: [String: Any]) throws {
+        let abi = msime_engine_abi_version()
+        guard abi >> 16 == MSIME_ENGINE_ABI_MAJOR, abi & 0xFFFF >= MSIME_ENGINE_ABI_MINOR else {
+            throw Failure(step: "abi", status: -1, message: "library ABI \(abi >> 16).\(abi & 0xFFFF) is incompatible")
+        }
+        let fm = FileManager.default
+        try fm.createDirectory(at: paths.userData, withIntermediateDirectories: true)
+        try fm.createDirectory(at: paths.cache, withIntermediateDirectories: true)
+
+        let dictionaries = try Self.prepareRuntime(paths: paths, contentID: contentID)
+        var json = options
+        json["version"] = 1
+        json["paths"] = [
+            "resources": paths.resources.path,
+            "user_data": paths.userData.path,
+            "cache": paths.cache.path,
+            "dictionaries": dictionaries,
+        ]
+        let data = try JSONSerialization.data(withJSONObject: json)
+        var handle: OpaquePointer?
+        let status = data.withUnsafeBytes { raw in
+            msime_engine_session_new(raw.baseAddress?.assumingMemoryBound(to: CChar.self), raw.count, &handle)
+        }
+        try Self.check("session_new", status)
+        guard let handle else { throw Failure(step: "session_new", status: -1, message: "no session") }
+        session = handle
+    }
+
+    deinit {
+        msime_engine_session_free(session)
+        msime_engine_flush_learning(0)
+    }
+
+    private static func prepareRuntime(paths: Paths, contentID: String) throws -> String {
+        try withPaths(paths) { cPaths in
+            var out: UnsafeMutablePointer<CChar>?
+            let schemes = UInt32(1 << MSIME_ENGINE_SCHEME_QUANPIN) | UInt32(1 << MSIME_ENGINE_SCHEME_SHUANGPIN)
+            let status = contentID.withCString {
+                msime_engine_prepare_runtime_for(&cPaths, $0, strlen($0), schemes, &out)
+            }
+            try check("prepare_runtime", status)
+            defer { msime_engine_string_free(out) }
+            return out.map { String(cString: $0) } ?? ""
+        }
+    }
+
+    private static func withPaths<T>(_ paths: Paths, _ body: (inout msime_engine_paths) throws -> T) throws -> T {
+        try paths.resources.path.withCString { res in
+            try paths.userData.path.withCString { user in
+                try paths.cache.path.withCString { cache in
+                    var p = msime_engine_paths()
+                    p.struct_size = UInt32(MemoryLayout<msime_engine_paths>.size)
+                    p.resources = msime_engine_str(ptr: res, len: strlen(res))
+                    p.user_data = msime_engine_str(ptr: user, len: strlen(user))
+                    p.cache = msime_engine_str(ptr: cache, len: strlen(cache))
+                    return try body(&p)
+                }
+            }
+        }
+    }
+
+    private static func check(_ step: String, _ status: Int32) throws {
+        guard status == MSIME_ENGINE_OK else {
+            throw Failure(step: step, status: status, message: String(cString: msime_engine_last_error()))
+        }
+    }
+
+    // MARK: Keys and commands
+
+    public func keyChar(_ ascii: UInt8, shiftOnly: Bool = false) -> Result {
+        call { msime_engine_key_char(session, ascii, shiftOnly ? UInt32(MSIME_ENGINE_KEY_SHIFT_ONLY) : 0, $0) }
+    }
+
+    public func keyPunct(_ ascii: UInt8) -> Result {
+        call { msime_engine_key_punct(session, ascii, $0) }
+    }
+
+    public func command(_ command: Command) -> Result {
+        call { msime_engine_command(session, command.rawValue, $0) }
+    }
+
+    public func select(_ index: Int, revision: UInt64) -> Result {
+        call { msime_engine_select(session, revision, UInt32(index), $0) }
+    }
+
+    public func finish(from index: Int, revision: UInt64) -> Result {
+        call { msime_engine_finish(session, revision, UInt32(index), $0) }
+    }
+
+    /// Asks the engine for the rest of a deliberately short candidate list. Returns whether it grew.
+    public func expandCandidates() -> Bool {
+        var grew: UInt32 = 0
+        msime_engine_expand_candidates(session, &grew)
+        return grew != 0
+    }
+
+    public func set(_ option: IntOption, _ value: Int) {
+        msime_engine_set_int(session, option.rawValue, Int64(value))
+    }
+
+    /// Text before the caret, used by the sentence model to rescore readings.
+    public func setContext(_ text: String) {
+        _ = text.withCString { msime_engine_set_string(session, UInt32(MSIME_ENGINE_OPTION_RESCORING_CONTEXT), $0, strlen($0)) }
+    }
+
+    public func resetContext() {
+        msime_engine_reset_context(session)
+    }
+
+    // MARK: Reading state
+
+    public func state() -> State {
+        var s = msime_engine_state()
+        s.struct_size = UInt32(MemoryLayout<msime_engine_state>.size)
+        guard msime_engine_state_get(session, &s) == MSIME_ENGINE_OK else { return State() }
+        return State(
+            revision: s.revision,
+            candidateCount: Int(s.candidate_count),
+            isPrediction: s.flags & UInt32(MSIME_ENGINE_STATE_PREDICTION) != 0,
+            takesSeparator: s.flags & UInt32(MSIME_ENGINE_STATE_TAKES_SEPARATOR) != 0,
+            preedit: Self.string(s.preedit),
+            editingText: Self.string(s.editing_text),
+            caretByte: Int(s.caret_byte),
+            conversion: Self.string(s.conversion),
+            spellingSymbols: Self.string(s.spelling_symbols)
+        )
+    }
+
+    public func candidate(_ index: Int, revision: UInt64) -> Candidate? {
+        var c = msime_engine_candidate()
+        c.struct_size = UInt32(MemoryLayout<msime_engine_candidate>.size)
+        guard msime_engine_candidate_get(session, revision, UInt32(index), &c) == MSIME_ENGINE_OK else { return nil }
+        return Candidate(word: Self.string(c.word), code: Self.string(c.code), annotation: Self.string(c.annotation))
+    }
+
+    public func debugJSON() -> String {
+        var out: UnsafeMutablePointer<CChar>?
+        guard msime_engine_state_json(session, &out) == MSIME_ENGINE_OK, let out else { return "{}" }
+        defer { msime_engine_string_free(out) }
+        return String(cString: out)
+    }
+
+    private func call(_ body: (UnsafeMutablePointer<msime_engine_result>) -> Int32) -> Result {
+        var r = msime_engine_result()
+        r.struct_size = UInt32(MemoryLayout<msime_engine_result>.size)
+        guard body(&r) == MSIME_ENGINE_OK else { return .unhandled }
+        return Result(
+            handled: r.handled != 0,
+            commit: r.has_commit != 0 ? Self.string(r.commit) : nil,
+            revision: r.revision
+        )
+    }
+
+    private static func string(_ s: msime_engine_str) -> String {
+        guard let ptr = s.ptr, s.len > 0 else { return "" }
+        return String(decoding: UnsafeRawBufferPointer(start: ptr, count: s.len), as: UTF8.self)
+    }
+}

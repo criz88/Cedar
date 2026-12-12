@@ -1,0 +1,30 @@
+# 原拼 Yuanpin
+
+A Chinese Pinyin input method for macOS that looks and behaves like the built-in Pinyin – Simplified,
+powered by the open-source [水杉输入法 engine](https://github.com/metasequoiaime/msime) for better
+sentence conversion.
+
+- One Chinese input source; Caps Lock switching to ABC works exactly like the system IME.
+- System-style candidate bar: numbered row, accent highlight, expand chevron (↓ / Tab), `-` `=`
+  `[` `]` to page, arrows to move, Space to pick, Return for letters, Esc to cancel.
+- Chinese punctuation with ASCII after digits (`3.14`, `1,000`); `⌥⇧H` or the input menu switches to
+  half-width punctuation.
+- 全拼 and 双拼 (小鹤, 自然码, 微软, 智能 ABC, 首道), fuzzy pinyin, local learning.
+
+## Build and install
+
+Requires Xcode 16+, [XcodeGen](https://github.com/yonaskolb/XcodeGen) and macOS 14+.
+
+```sh
+scripts/install.sh
+```
+
+This fetches the pinned engine and dictionary, builds a Release app, installs it to
+`~/Library/Input Methods/Yuanpin.app`, and enables the input source. Then pick **原拼** in the input
+menu (System Settings → Keyboard → Text Input → Edit… if it is not listed; log out and in once after
+the very first install if it does not appear).
+
+## License
+
+GPL-3.0-only. The engine (`msime-engine-capi`) is MPL-2.0 and the bundled dictionary is GPL-3.0 /
+CC-BY-SA-4.0; their notices are shipped in `Yuanpin.app/Contents/Resources/Licenses`.

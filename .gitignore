@@ -1,0 +1,15 @@
+# SwiftPM / Xcode
+.build/
+.swiftpm/
+build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+
+# Generated from project.yml by XcodeGen
+Yuanpin.xcodeproj/
+
+# Upstream engine and data, fetched and verified by scripts/fetch-engine.sh
+Vendor/
+
+.DS_Store
