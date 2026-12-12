@@ -30,6 +30,7 @@ targets:
         product: YuanpinCore
       - sdk: InputMethodKit.framework
       - sdk: Carbon.framework
+      - sdk: ScreenCaptureKit.framework
     settings:
       base:
         PRODUCT_NAME: Yuanpin

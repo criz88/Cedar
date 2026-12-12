@@ -103,7 +103,7 @@ final class ClientHandler: CandidateWindowDelegate {
         let update = session.handle(key)
         if let command = update.command {
             // The window moves its own highlight and reports back through CandidateWindowDelegate.
-            window?.perform(command, caret: Self.caretRect(client))
+            window?.perform(command)
         } else {
             render(update, client: client)
         }
@@ -138,12 +138,6 @@ final class ClientHandler: CandidateWindowDelegate {
         } else {
             window?.hide()
         }
-    }
-
-    private static func caretRect(_ client: any IMKTextInput) -> NSRect {
-        var rect = NSRect.zero
-        client.attributes(forCharacterIndex: 0, lineHeightRectangle: &rect)
-        return rect
     }
 
     private static func textBeforeCaret(_ client: any IMKTextInput) -> String? {

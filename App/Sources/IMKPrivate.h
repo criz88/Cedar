@@ -25,9 +25,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)didUpdateCandidates:(id)controller;
 - (NSUInteger)firstVisibleLineForCandidateController:(id)controller;
 - (nullable id)selectedCandidateForProposedCandidate:(nullable id)candidate candidateController:(id)controller;
-@optional
-/// Top-left of the window for a proposed size; only consulted when the delegate responds to it.
-- (NSPoint)windowPositionForController:(id)controller proposedSize:(NSSize)size;
 @end
 
 @interface IMKCandidates (YuanpinPrivate)
@@ -63,6 +60,15 @@ id YPMakeCandidateListDictionary(NSArray *candidates);
 
 /// An IMKCandidateListDictionary with one titled list per group (the 部首 / 笔画 layouts).
 id YPMakeGroupedCandidateListDictionary(NSArray<NSString *> *titles, NSArray<NSArray *> *groups);
+
+/// Makes the candidate window grow and shrink from a fixed top edge without its content sliding.
+///
+/// IMKUIPanel animates the window frame and its content clip view in two separate animations. The
+/// built-in input methods run as extensions, where the host animates the frame instead; in a
+/// classic IMKServer process the two drift apart while the bottom edge moves, so the first line
+/// dips and springs back. For top-anchored resizes this pins the content to the top edge and
+/// animates only the window frame. Other resizes keep IMK's behaviour.
+void YPInstallTopAnchoredPanelResize(void);
 
 /// Runs `block`, turning an Objective-C exception into a logged `NO` instead of a crash.
 BOOL YPCatch(NS_NOESCAPE void (^block)(void));

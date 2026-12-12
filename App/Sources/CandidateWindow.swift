@@ -25,6 +25,7 @@ final class CandidateWindow: NSObject, YPCandidatesDelegate {
             log.fault("system candidate window API unavailable on this macOS")
             return nil
         }
+        YPInstallTopAnchoredPanelResize()
         instance = CandidateWindow(candidates: candidates)
         return instance
     }
@@ -36,9 +37,6 @@ final class CandidateWindow: NSObject, YPCandidatesDelegate {
     private let candidates: IMKCandidates
     private var objects: [AnyObject] = []
     private var shownListID: UInt64?
-    /// Top-left the window keeps while it grows or shrinks below the text, so the first line never
-    /// moves. IMK otherwise re-derives the position for every animation step.
-    private var pinnedTopLeft: NSPoint?
 
     private init(candidates: IMKCandidates) {
         self.candidates = candidates
@@ -79,7 +77,6 @@ final class CandidateWindow: NSObject, YPCandidatesDelegate {
     func show(_ list: CandidateList, inlineText: String, client: (any IMKTextInput)?) {
         guard list.id != shownListID || !candidates.isVisible() else { return }
         if !candidates.isVisible() { applyFontSize() }
-        if !isExpanded { pinnedTopLeft = nil }
         let groups = list.groups.map { YPMakeCandidates($0.items.map(\.text)) as [AnyObject] }
         objects = groups.flatMap { $0 }
         shownListID = list.id
@@ -99,17 +96,11 @@ final class CandidateWindow: NSObject, YPCandidatesDelegate {
 
     func hide() {
         shownListID = nil
-        pinnedTopLeft = nil
         guard candidates.isVisible() else { return }
         YPCatch { candidates.hide() }
     }
 
-    /// Runs a navigation command. `caret` is the client's line rect, used to tell whether the window
-    /// hangs below the text (then it grows downward from a fixed top).
-    func perform(_ command: CandidateCommand, caret: NSRect) {
-        if pinnedTopLeft == nil, command != .left, command != .right {
-            pinTopIfBelow(caret: caret)
-        }
+    func perform(_ command: CandidateCommand) {
         YPCatch {
             switch command {
             case .number(let n): _ = candidates.numberKeyPressed(UInt(n))
@@ -123,30 +114,6 @@ final class CandidateWindow: NSObject, YPCandidatesDelegate {
                 if reverse { candidates.selectPreviousSortingMethod() } else { candidates.selectNextSortingMethod() }
             }
         }
-    }
-
-    private func pinTopIfBelow(caret: NSRect) {
-        let frame = candidates.candidateFrame()
-        guard candidates.isVisible(), caret != .zero, frame.maxY <= caret.minY + 2 else { return }
-        let screen = NSScreen.screens.first { $0.frame.intersects(frame) } ?? NSScreen.main
-        // Leave IMK to flip the window above the text when the grid would not fit below.
-        let roomNeeded = Self.systemFontSize * 14
-        guard let screen, frame.maxY - screen.visibleFrame.minY >= roomNeeded else { return }
-        pinnedTopLeft = NSPoint(x: frame.minX, y: frame.maxY)
-    }
-
-    /// Smoke test hook: pin as if the window hung below text whose line ends at `topLeft.y`.
-    func pin(topLeft: NSPoint) { pinnedTopLeft = topLeft }
-
-    override func responds(to selector: Selector!) -> Bool {
-        if selector == #selector(YPCandidatesDelegate.windowPosition(forController:proposedSize:)) {
-            return pinnedTopLeft != nil
-        }
-        return super.responds(to: selector)
-    }
-
-    func windowPosition(forController controller: Any, proposedSize size: NSSize) -> NSPoint {
-        pinnedTopLeft ?? .zero
     }
 
     private func index(of candidate: Any?) -> Int? {
