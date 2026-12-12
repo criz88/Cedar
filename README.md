@@ -13,7 +13,7 @@ sentence conversion.
 - English words and emoji among the candidates (`github` → GitHub, `nihao` → 你好 👋), optional
   next-word predictions.
 - 全拼 and 双拼 (小鹤, 自然码, 微软, 智能 ABC, 首道), fuzzy pinyin, spelling correction, local learning
-  with a learned-words list; all in Yuanpin Settings (input menu → Open Yuanpin Settings…).
+  with a learned-words list; all in Yuanpin Settings (input menu → Open Yuanpin Settings…). Sidebar icons: Hugeicons (MIT).
 - English, Simplified Chinese, Traditional Chinese (Taiwan) and Traditional Chinese (Hong Kong).
 
 ## Build and install

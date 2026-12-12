@@ -20,7 +20,8 @@ system Pinyin input method, while using the 水杉 (msime) engine for better con
 | `Sources/YuanpinCore/InputSession.swift` | Key handling: routing to the engine, which keys become candidate-window commands (mirrors the system Pinyin), smart punctuation. Platform independent and unit-tested. |
 | `Sources/YuanpinCore/Preferences.swift` | User settings and their mapping to engine session options. |
 | `Sources/YuanpinCore/Sorting.swift` | Sorting-bar modes: radical/stroke/emoji tables and the 拆字 lookup. |
-| `App/Sources/Settings/` | Settings window over `EngineHost.preferences`: own NSToolbar, panes swapped instantly, window resized with AppKit's animated `setFrame` from a fixed top (no NSTabViewController crossfade). Panes are SwiftUI grouped forms with fixed heights; a pane that changes height calls `fitCurrentPane()`. |
+| `App/Sources/Settings/` | Settings, laid out like System Settings: AppKit shell (`SettingsWindowController`: split view, sidebar with coloured Hugeicons tiles, app menu with About while open) + SwiftUI grouped forms for option pages (`SettingsPanes`) + AppKit lists (`LearnedWordsViewController`). Don't put tables/lists inside a SwiftUI `Form`: they don't scroll. While open the process is `.regular` (Dock, menu bar); closing returns it to `.accessory`. |
+| `App/Resources/Icons` | Hugeicons Free SVGs (MIT), exported by `scripts/make-icons.py` (pinned version). `App/Resources/AppIcon.icns` from `scripts/make-app-icon.swift`. |
 | `App/Resources/Localizable.xcstrings` | UI strings: English source, zh-Hans, zh-Hant (Taiwan), zh-HK. Input source names are in `*.lproj/InfoPlist.strings`. |
 | `App/Resources/Engine/msime-others.db` | Our emoji database for the engine (generated, committed). |
 | `App/Sources/` | InputMethodKit host: `InputController` (IMK entry), `ClientHandler` (marked text, commits), `CandidateWindow` (the system candidate window, see below), `IMKPrivate.h/.m` (private IMK declarations + exception guard), `PreferencesMenu` (input menu), `EngineHost` (shared session + persisted prefs), `CandidateSmokeTest` (`--candidate-smoke`). |
@@ -84,9 +85,8 @@ swift run yuanpin-probe nihao "<space>" "<punct:,>"   # inspect engine behaviour
 scripts/install.sh               # Release build → ~/Library/Input Methods, register + enable
 swift scripts/input-source.swift status
 xcodegen generate && xcodebuild -project Yuanpin.xcodeproj -scheme Yuanpin build   # app only
-build/DerivedData/Build/Products/Debug/Yuanpin.app/Contents/MacOS/Yuanpin --settings [pane] -AppleLanguages '(zh-Hant)'
+build/DerivedData/Build/Products/Debug/Yuanpin.app/Contents/MacOS/Yuanpin --settings [section] -AppleLanguages '(zh-Hant)'
                                  # settings window alone, optionally in another language
-                                 # add --settings-tour [fuzzy] to step through panes (watch resizing)
 build/DerivedData/Build/Products/Debug/Yuanpin.app/Contents/MacOS/Yuanpin --candidate-smoke
                                  # drive the system candidate window on this macOS; exits 1 on regressions
 ```

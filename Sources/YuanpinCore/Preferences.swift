@@ -40,8 +40,8 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var learning = true
     /// Learn which words you use together.
     public var personalContext = true
-    /// Candidate text size in points; nil follows the system Pinyin setting.
-    public var candidateFontSize: Double?
+    /// Candidate text size in points.
+    public var candidateFontSize: Double = 16
 
     public init() {}
 
@@ -67,7 +67,7 @@ public struct Preferences: Codable, Equatable, Sendable {
         frequencyMode = try c.decodeIfPresent(FrequencyMode.self, forKey: .frequencyMode) ?? d.frequencyMode
         learning = try c.decodeIfPresent(Bool.self, forKey: .learning) ?? d.learning
         personalContext = try c.decodeIfPresent(Bool.self, forKey: .personalContext) ?? d.personalContext
-        candidateFontSize = try c.decodeIfPresent(Double.self, forKey: .candidateFontSize)
+        candidateFontSize = try c.decodeIfPresent(Double.self, forKey: .candidateFontSize) ?? d.candidateFontSize
     }
 }
 

@@ -1,24 +1,24 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "About": {
+    "About %@": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "关于"
+            "value": "关于%@"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "關於"
+            "value": "關於%@"
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "關於"
+            "value": "關於%@"
           }
         }
       }
@@ -67,6 +67,28 @@
         }
       }
     },
+    "Cancel": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消"
+          }
+        }
+      }
+    },
     "Candidate window": {
       "localizations": {
         "zh-Hans": {
@@ -111,6 +133,50 @@
         }
       }
     },
+    "Close": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉"
+          }
+        }
+      }
+    },
+    "Copy": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拷贝"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拷貝"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拷貝"
+          }
+        }
+      }
+    },
     "Correct typing mistakes": {
       "localizations": {
         "zh-Hans": {
@@ -133,24 +199,24 @@
         }
       }
     },
-    "Data": {
+    "Cut": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "数据"
+            "value": "剪切"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "資料"
+            "value": "剪下"
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "數據"
+            "value": "剪下"
           }
         }
       }
@@ -177,50 +243,6 @@
         }
       }
     },
-    "Dictionary": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "词库"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "詞庫"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "詞庫"
-          }
-        }
-      }
-    },
-    "Dictionary and emoji": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "词库与表情"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "詞庫與表情符號"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "詞庫和表情符號"
-          }
-        }
-      }
-    },
     "Don't adjust": {
       "localizations": {
         "zh-Hans": {
@@ -243,6 +265,28 @@
         }
       }
     },
+    "Edit": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "編輯"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "編輯"
+          }
+        }
+      }
+    },
     "Emoji": {
       "localizations": {
         "zh-Hans": {
@@ -261,28 +305,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "表情符號"
-          }
-        }
-      }
-    },
-    "Engine": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "引擎"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "引擎"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "引擎"
           }
         }
       }
@@ -419,6 +441,50 @@
         }
       }
     },
+    "Hide %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏%@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隱藏%@"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隱藏%@"
+          }
+        }
+      }
+    },
+    "Hide Others": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏其他"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隱藏其他"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隱藏其他"
+          }
+        }
+      }
+    },
     "Input method": {
       "localizations": {
         "zh-Hans": {
@@ -437,28 +503,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "輸入方式"
-          }
-        }
-      }
-    },
-    "Language model": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "语言模型"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "語言模型"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "語言模型"
           }
         }
       }
@@ -569,6 +613,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "學習"
+          }
+        }
+      }
+    },
+    "Minimize": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最小化"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "縮到最小"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "縮到最小"
           }
         }
       }
@@ -705,6 +771,28 @@
         }
       }
     },
+    "No learned words yet": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有学到的词"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未學到任何詞"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未學到任何詞語"
+          }
+        }
+      }
+    },
     "Open Yuanpin Settings…": {
       "localizations": {
         "zh-Hans": {
@@ -723,6 +811,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "打開原拼設定…"
+          }
+        }
+      }
+    },
+    "Paste": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "粘贴"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "貼上"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "貼上"
           }
         }
       }
@@ -749,24 +859,24 @@
         }
       }
     },
-    "Radicals, strokes, emoji order": {
+    "Quit Settings": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "部首、笔画与表情顺序"
+            "value": "退出设置"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "部首、筆畫與表情符號順序"
+            "value": "結束設定"
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "部首、筆畫和表情符號次序"
+            "value": "結束設定"
           }
         }
       }
@@ -789,6 +899,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "根據你經常一起輸入的詞語調整排序。"
+          }
+        }
+      }
+    },
+    "Redo": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重做"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重做"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重做"
           }
         }
       }
@@ -903,24 +1035,24 @@
         }
       }
     },
-    "Same as Pinyin (%lld)": {
+    "Select All": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "与简体拼音相同（%lld）"
+            "value": "全选"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "與簡體拼音相同（%lld）"
+            "value": "全選"
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "與簡體拼音相同（%lld）"
+            "value": "全選"
           }
         }
       }
@@ -943,6 +1075,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "快速鍵：⌥⇧H"
+          }
+        }
+      }
+    },
+    "Show All": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部显示"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示全部"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示全部"
           }
         }
       }
@@ -1211,6 +1365,28 @@
         }
       }
     },
+    "Undo": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還原"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還原"
+          }
+        }
+      }
+    },
     "Use Halfwidth Punctuation": {
       "localizations": {
         "zh-Hans": {
@@ -1255,24 +1431,24 @@
         }
       }
     },
-    "Version": {
+    "Window": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "版本"
+            "value": "窗口"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "版本"
+            "value": "視窗"
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "版本"
+            "value": "視窗"
           }
         }
       }
