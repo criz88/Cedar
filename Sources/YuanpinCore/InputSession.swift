@@ -224,7 +224,7 @@ public final class InputSession {
             if case .char(let c) = key, c.isASCII, let digit = c.wholeNumberValue, (1...9).contains(digit) {
                 return Update(handled: true, command: .number(digit))
             }
-            let isLetter: Bool = if case .char(let c) = key { c.isLowercase && c.isLetter } else { false }
+            let isLetter: Bool = if case .char(let c) = key { c.isASCII && c.isLetter } else { false }
             if !isLetter { dismissPrediction() }
             if key == .escape { return .consumed }
         }
@@ -232,9 +232,11 @@ public final class InputSession {
             lastOutput = nil
             return .passThrough
         }
-        if c.isLowercase, c.isLetter {
+        if c.isLetter {
             if let context = contextProvider?(), !context.isEmpty { engine.setContext(context) }
-            return Update(handled: true, commit: apply(engine.keyChar(ascii)))
+            let result = engine.keyChar(ascii, shiftOnly: c.isUppercase)
+            let commit = apply(result)
+            return result.handled ? Update(handled: true, commit: commit) : .passThrough
         }
         if c.isLetter || c.isNumber || c == " " {
             lastOutput = c

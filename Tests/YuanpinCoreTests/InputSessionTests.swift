@@ -166,8 +166,7 @@ struct InputSessionTests {
         #expect(session.handle(.char(",")).commit == "，")
     }
 
-    @Test func uppercaseAndDigitsPassThroughWhenIdle() {
-        #expect(session.handle(.char("A")) == .passThrough)
+    @Test func digitsAndSpacePassThroughWhenIdle() {
         #expect(session.handle(.char("7")) == .passThrough)
         #expect(session.handle(.space) == .passThrough)
         #expect(!session.isComposing)
@@ -281,6 +280,27 @@ struct InputSessionTests {
         _ = session.handle(.escape)
         type("hello")
         #expect(words.first == "hello")
+    }
+
+    @Test func capitalisedEnglishWordsStayInTheComposition() {
+        type("GitHub")
+        #expect(session.composition?.text == "GitHub")
+        #expect(words.first == "GitHub")
+        _ = session.handle(.escape)
+        type("Hello")
+        #expect(words.first == "Hello")
+        #expect(session.handle(.space).commit == "Hello")
+        type("iPhone")
+        #expect(words.first == "iPhone")
+    }
+
+    @Test func shiftLetterOpensNoHiddenMode() {
+        // U, E, T… would open Unicode, emoji, date modes in msime; here they are just capitals.
+        for letter in ["U", "E", "T", "V"] {
+            type(letter)
+            #expect(session.composition?.text == letter)
+            #expect(session.handle(.enter(shift: false)).commit == letter)
+        }
     }
 
     @Test func englishAndEmojiCanBeTurnedOff() throws {

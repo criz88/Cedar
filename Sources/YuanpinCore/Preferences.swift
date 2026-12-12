@@ -92,9 +92,13 @@ public enum EngineOptions {
             ],
             "english": ["mixed_candidates": prefs.englishCandidates],
             "expressive": ["emoji_candidates": prefs.emojiCandidates],
+            // Shift+letter starts a composition with the capital, so GitHub or Hello can be typed
+            // and offered as words; every Shift+letter mode (U, T, E, …) stays off: no hidden modes.
             "local_modes": [
-                // macOS Pinyin types Shift+letter literally; no hidden mode switches.
-                "shift_letter_entry": false,
+                "shift_letter_entry": true,
+                "unicode": false, "date_time": false, "quick_phrase": false, "emoji": false,
+                "kaomoji": false, "super_jianpin": false, "temporary_english": false,
+                "temporary_japanese": false, "expression": false, "chaizi": false, "symbol": false,
                 "date_time_inline": prefs.dateTimeCandidates,
                 "date_time_menu": false,
             ],
