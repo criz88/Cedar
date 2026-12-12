@@ -8,8 +8,10 @@ import YuanpinCore
 /// grouped forms, the only way to get System Settings' grouped look. While it is open the IME
 /// process behaves like an app — Dock icon, menu bar with About — and goes back to the background
 /// when it closes.
-final class SettingsWindowController: NSWindowController, NSWindowDelegate {
+final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSToolbarDelegate {
     static let shared = SettingsWindowController()
+    static let size = NSSize(width: 720, height: 540)
+    static let sidebarWidth: CGFloat = 220
 
     struct Section {
         let title: String
@@ -37,21 +39,35 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         let split = NSSplitViewController()
         let sidebarItem = NSSplitViewItem(sidebarWithViewController: sidebar)
         sidebarItem.canCollapse = false
-        sidebarItem.minimumThickness = 200
-        sidebarItem.maximumThickness = 260
+        sidebarItem.minimumThickness = Self.sidebarWidth
+        sidebarItem.maximumThickness = Self.sidebarWidth
         split.addSplitViewItem(sidebarItem)
         split.addSplitViewItem(NSSplitViewItem(viewController: detail))
 
-        let window = SettingsWindow(contentRect: NSRect(x: 0, y: 0, width: 760, height: 540),
-                                    styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
-                                    backing: .buffered, defer: true)
+        let window = NSWindow(contentRect: NSRect(origin: .zero, size: Self.size),
+                              styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+                              backing: .buffered, defer: true)
         window.contentViewController = split
-        window.setContentSize(NSSize(width: 760, height: 540))
-        window.contentMinSize = NSSize(width: 640, height: 420)
+        window.setContentSize(Self.size)
+        // Fixed width, free height; the green button stretches to the screen's height (no full
+        // screen), like System Settings.
+        window.contentMinSize = NSSize(width: Self.size.width, height: 420)
+        window.contentMaxSize = NSSize(width: Self.size.width, height: .greatestFiniteMagnitude)
+        window.collectionBehavior.insert(.fullScreenNone)
+        window.toolbarStyle = .unified
         window.isReleasedWhenClosed = false
         window.setFrameAutosaveName("YuanpinSettings")
+        // A saved frame keeps its position and height; the width is always the fixed one.
+        let restored = window.frame
+        window.setFrame(NSRect(x: restored.minX, y: restored.minY, width: window.frameRect(forContentRect: NSRect(origin: .zero, size: Self.size)).width,
+                               height: restored.height), display: false)
         super.init(window: window)
         window.delegate = self
+        let toolbar = NSToolbar(identifier: "settings")
+        toolbar.delegate = self
+        // Without labels the unified toolbar is 52pt, the System Settings height (66pt with them).
+        toolbar.displayMode = .iconOnly
+        window.toolbar = toolbar
         sidebar.onSelect = { [weak self] index in self?.select(index) }
         select(0)
     }
@@ -73,9 +89,17 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     private func select(_ index: Int) {
         let section = Self.sections[index]
         window?.title = section.title
-        detail.title = section.title
         detail.show(key: index, make: section.make)
     }
+
+    func windowWillUseStandardFrame(_ window: NSWindow, defaultFrame: NSRect) -> NSRect {
+        guard let screen = window.screen?.visibleFrame else { return window.frame }
+        return NSRect(x: window.frame.minX, y: screen.minY, width: window.frame.width, height: screen.height)
+    }
+
+    // The window title sits in the toolbar over the detail area, as in System Settings.
+    func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] { [.sidebarTrackingSeparator] }
+    func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] { [.sidebarTrackingSeparator] }
 
     func windowWillClose(_ notification: Notification) {
         // Back to a background input method: no Dock icon, no menu bar.
@@ -83,78 +107,15 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     }
 }
 
-/// A window whose title bar is `headerHeight` tall with the traffic lights centred in it. The
-/// standard toolbar styles are fixed heights (unified is too tall, compact too short), so there is
-/// no toolbar: the title bar is transparent, the header is drawn by the panes' container, and the
-/// buttons are re-centred whenever AppKit lays the title bar out.
-final class SettingsWindow: NSWindow {
-    static let headerHeight: CGFloat = 52
-
-    override init(contentRect: NSRect, styleMask: NSWindow.StyleMask, backing: NSWindow.BackingStoreType, defer flag: Bool) {
-        super.init(contentRect: contentRect, styleMask: styleMask, backing: backing, defer: flag)
-        titlebarAppearsTransparent = true
-        titleVisibility = .hidden
-    }
-
-    override func layoutIfNeeded() {
-        super.layoutIfNeeded()
-        centreTrafficLights()
-    }
-
-    override func setFrame(_ frameRect: NSRect, display flag: Bool) {
-        super.setFrame(frameRect, display: flag)
-        centreTrafficLights()
-    }
-
-    private func centreTrafficLights() {
-        guard let close = standardWindowButton(.closeButton), let titlebar = close.superview,
-              let container = titlebar.superview, !styleMask.contains(.fullScreen) else { return }
-        let height = Self.headerHeight
-        if container.frame.height != height {
-            container.frame = NSRect(x: 0, y: frame.height - height, width: frame.width, height: height)
-            titlebar.frame = container.bounds
-        }
-        for type in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
-            guard let button = standardWindowButton(type) else { continue }
-            let y = ((height - button.frame.height) / 2).rounded()
-            if button.frame.origin.y != y { button.setFrameOrigin(NSPoint(x: button.frame.origin.x, y: y)) }
-        }
-    }
-}
-
-/// The header with the section title, above one section's controller at a time; each controller
-/// is built on first use and kept.
+/// Hosts one section's controller at a time; each is built on first use and kept. Panes fill the
+/// whole area, under the toolbar, so they scroll beneath its glass.
 private final class DetailViewController: NSViewController {
     private var controllers: [Int: NSViewController] = [:]
     private var current: NSViewController?
-    private let titleLabel = NSTextField(labelWithString: "")
-    private let body = NSView()
 
-    override var title: String? {
-        didSet { titleLabel.stringValue = title ?? "" }
-    }
-
-    override func loadView() {
-        let root = NSView()
-        titleLabel.font = .systemFont(ofSize: 15, weight: .semibold)
-        titleLabel.textColor = .labelColor
-        for view in [titleLabel, body] {
-            view.translatesAutoresizingMaskIntoConstraints = false
-            root.addSubview(view)
-        }
-        NSLayoutConstraint.activate([
-            titleLabel.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 20),
-            titleLabel.centerYAnchor.constraint(equalTo: root.topAnchor, constant: SettingsWindow.headerHeight / 2),
-            body.topAnchor.constraint(equalTo: root.topAnchor, constant: SettingsWindow.headerHeight),
-            body.bottomAnchor.constraint(equalTo: root.bottomAnchor),
-            body.leadingAnchor.constraint(equalTo: root.leadingAnchor),
-            body.trailingAnchor.constraint(equalTo: root.trailingAnchor),
-        ])
-        view = root
-    }
+    override func loadView() { view = NSView() }
 
     func show(key: Int, make: () -> NSViewController) {
-        _ = view
         let controller = controllers[key] ?? make()
         controllers[key] = controller
         guard controller !== current else { return }
@@ -162,12 +123,12 @@ private final class DetailViewController: NSViewController {
         current?.removeFromParent()
         addChild(controller)
         controller.view.translatesAutoresizingMaskIntoConstraints = false
-        body.addSubview(controller.view)
+        view.addSubview(controller.view)
         NSLayoutConstraint.activate([
-            controller.view.topAnchor.constraint(equalTo: body.topAnchor),
-            controller.view.bottomAnchor.constraint(equalTo: body.bottomAnchor),
-            controller.view.leadingAnchor.constraint(equalTo: body.leadingAnchor),
-            controller.view.trailingAnchor.constraint(equalTo: body.trailingAnchor),
+            controller.view.topAnchor.constraint(equalTo: view.topAnchor),
+            controller.view.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            controller.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            controller.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
         ])
         current = controller
     }
@@ -177,6 +138,8 @@ private final class DetailViewController: NSViewController {
 private final class SidebarViewController: NSViewController, NSTableViewDataSource, NSTableViewDelegate {
     private let table = NSTableView()
     var onSelect: ((Int) -> Void)?
+    /// Icon inset in a row, set so the icon column centres under the close button.
+    private var iconLeading: CGFloat = 4
 
     override func loadView() {
         table.style = .sourceList
@@ -189,15 +152,30 @@ private final class SidebarViewController: NSViewController, NSTableViewDataSour
         scroll.documentView = table
         scroll.drawsBackground = false
         scroll.hasVerticalScroller = false
-        // The list starts below the window's header, level with the panes.
-        scroll.automaticallyAdjustsContentInsets = false
-        scroll.contentInsets = NSEdgeInsets(top: SettingsWindow.headerHeight, left: 0, bottom: 0, right: 0)
         view = scroll
         table.selectRowIndexes([0], byExtendingSelection: false)
     }
 
     func select(_ index: Int) {
         table.selectRowIndexes([index], byExtendingSelection: false)
+    }
+
+    override func viewDidLayout() {
+        super.viewDidLayout()
+        alignIconsWithTrafficLights()
+    }
+
+    private func alignIconsWithTrafficLights() {
+        guard let close = view.window?.standardWindowButton(.closeButton),
+              let cell = table.view(atColumn: 0, row: 0, makeIfNecessary: false) else { return }
+        let lightX = close.convert(NSPoint(x: close.bounds.midX, y: 0), to: nil).x
+        let cellX = cell.convert(NSPoint.zero, to: nil).x
+        let leading = (lightX - cellX - 11).rounded()
+        guard abs(leading - iconLeading) > 0.5 else { return }
+        iconLeading = leading
+        let selected = table.selectedRowIndexes
+        table.reloadData()
+        table.selectRowIndexes(selected, byExtendingSelection: false)
     }
 
     func numberOfRows(in tableView: NSTableView) -> Int { SettingsWindowController.sections.count }
@@ -214,7 +192,7 @@ private final class SidebarViewController: NSViewController, NSTableViewDataSour
         cell.imageView = icon
         cell.textField = label
         NSLayoutConstraint.activate([
-            icon.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 4),
+            icon.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: iconLeading),
             icon.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
             icon.widthAnchor.constraint(equalToConstant: 22),
             icon.heightAnchor.constraint(equalToConstant: 22),

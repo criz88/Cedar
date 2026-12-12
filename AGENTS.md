@@ -10,6 +10,9 @@ system Pinyin input method, while using the 水杉 (msime) engine for better con
   (support.apple.com/guide/chinese-input-method) or the system IME, not other third-party IMEs.
 - Never take over language switching: one Chinese input source, `TICapsLockLanguageSwitchCapable`,
   no hidden English mode, no Shift toggling.
+- Shift+letter goes to the engine with `MSIME_ENGINE_KEY_SHIFT_ONLY` and `shift_letter_entry` on but
+  every local mode off: a capital starts or continues the composition (`GitHub`, `Hello` offered as
+  words), and never opens msime's U/E/T/… modes.
 - Keep it small. No themes, skins, translation, vocabulary, cloud, or clipboard features.
 
 ## Layout
@@ -20,7 +23,7 @@ system Pinyin input method, while using the 水杉 (msime) engine for better con
 | `Sources/YuanpinCore/InputSession.swift` | Key handling: routing to the engine, which keys become candidate-window commands (mirrors the system Pinyin), smart punctuation. Platform independent and unit-tested. |
 | `Sources/YuanpinCore/Preferences.swift` | User settings and their mapping to engine session options. |
 | `Sources/YuanpinCore/Sorting.swift` | Sorting-bar modes: radical/stroke/emoji tables and the 拆字 lookup. |
-| `App/Sources/Settings/` | Settings, laid out like System Settings: AppKit shell (`SettingsWindowController`: split view, 52pt header drawn by us in a toolbar-less window with re-centred traffic lights (`SettingsWindow`; no toolbar style gives 52pt), sidebar with coloured Hugeicons tiles, app menu with About while open) + SwiftUI grouped forms for option pages (`SettingsPanes`) + AppKit lists (`LearnedWordsViewController`). Don't put tables/lists inside a SwiftUI `Form`: they don't scroll. While open the process is `.regular` (Dock, menu bar); closing returns it to `.accessory`. |
+| `App/Sources/Settings/` | Settings, laid out like System Settings: AppKit shell (`SettingsWindowController`: split view, native unified toolbar with `displayMode = .iconOnly` (52pt like System Settings; with labels it is 66pt), fixed 720pt width, green button zooms to screen height (no full screen), sidebar icons centred under the close button, sidebar with coloured Hugeicons tiles, app menu with About while open) + SwiftUI grouped forms for option pages (`SettingsPanes`) + AppKit lists (`LearnedWordsViewController`). Don't put tables/lists inside a SwiftUI `Form`: they don't scroll. While open the process is `.regular` (Dock, menu bar); closing returns it to `.accessory`. |
 | `App/Resources/Icons` | Hugeicons Free SVGs (MIT), exported by `scripts/make-icons.py` (pinned version). `App/Resources/AppIcon.icns` from `scripts/make-app-icon.swift`. |
 | `App/Resources/Localizable.xcstrings` | UI strings: English source, zh-Hans, zh-Hant (Taiwan), zh-HK. Input source names are in `*.lproj/InfoPlist.strings`. |
 | `App/Resources/Engine/msime-others.db` | Our emoji database for the engine (generated, committed). |

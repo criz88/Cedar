@@ -28,7 +28,6 @@ final class LearnedWordsViewController: NSViewController, NSTableViewDataSource,
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
         scroll.drawsBackground = false
-        scroll.automaticallyAdjustsContentInsets = false
 
         emptyLabel.textColor = .secondaryLabelColor
         emptyLabel.alignment = .center
