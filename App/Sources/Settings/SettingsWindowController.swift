@@ -240,6 +240,7 @@ enum AppMenu {
 
         let app = NSMenu(title: name)
         app.addItem(withTitle: String(localized: "About \(name)"), action: #selector(AppMenuActions.about), keyEquivalent: "").target = AppMenuActions.shared
+        app.addItem(withTitle: String(localized: "Check for Updates…"), action: #selector(AppMenuActions.checkForUpdates), keyEquivalent: "").target = AppMenuActions.shared
         app.addItem(.separator())
         app.addItem(withTitle: String(localized: "Hide \(name)"), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         let others = app.addItem(withTitle: String(localized: "Hide Others"), action: #selector(NSApplication.hideOtherApplications(_:)), keyEquivalent: "h")
@@ -296,5 +297,10 @@ final class AppMenuActions: NSObject {
         ]))
         NSApp.orderFrontStandardAboutPanel(options: [.credits: credits])
         NSApp.activate()
+    }
+
+    @objc func checkForUpdates() {
+        SettingsWindowController.shared.show(section: 0)
+        UpdateManager.shared.checkForUpdates(userInitiated: true)
     }
 }

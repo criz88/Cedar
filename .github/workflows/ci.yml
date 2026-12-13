@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: macos-26
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cache vendored engine downloads
+        uses: actions/cache@v4
+        with:
+          path: Vendor/downloads
+          key: msime-downloads-${{ hashFiles('scripts/engine.env') }}
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Fetch engine and dictionaries
+        run: scripts/fetch-engine.sh
+
+      - name: Run CedarCore tests
+        run: swift test
+
+      - name: Build Cedar.app (Release, universal)
+        run: |
+          xcodegen generate --quiet
+          xcodebuild -project Cedar.xcodeproj -scheme Cedar -configuration Release \
+            -derivedDataPath build/DerivedData build

@@ -177,6 +177,204 @@
         }
       }
     },
+    "Cedar %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "青杉 %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "青杉 %@"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "青杉 %@"
+          }
+        }
+      }
+    },
+    "Cedar is free software under the GNU General Public License v3. License texts are in the app bundle under Contents/Resources/Licenses.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "青杉是自由软件，采用 GNU 通用公共许可证第 3 版。许可证全文位于应用包内的 Contents/Resources/Licenses。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "青杉是自由軟體，採用 GNU 通用公共授權條款第 3 版。授權條款全文位於 App 套件的 Contents/Resources/Licenses。"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "青杉是自由軟件，採用 GNU 通用公共許可證第 3 版。許可證全文位於應用程式套件的 Contents/Resources/Licenses。"
+          }
+        }
+      }
+    },
+    "Cedar is not an input source yet": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有添加青杉输入法"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未加入青杉輸入法"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未加入青杉輸入法"
+          }
+        }
+      }
+    },
+    "Cedar is up to date.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "青杉已是最新版本。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "青杉已是最新版本。"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "青杉已是最新版本。"
+          }
+        }
+      }
+    },
+    "Check Again": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新检查"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再檢查一次"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再次檢查"
+          }
+        }
+      }
+    },
+    "Check for Updates": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查更新"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查更新項目"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查更新項目"
+          }
+        }
+      }
+    },
+    "Check for Updates…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查更新…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查更新項目…"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查更新項目…"
+          }
+        }
+      }
+    },
+    "Check for updates automatically": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动检查更新"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動檢查更新項目"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動檢查更新項目"
+          }
+        }
+      }
+    },
+    "Checking for updates…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在检查更新…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在檢查更新項目…"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在檢查更新項目…"
+          }
+        }
+      }
+    },
     "Close": {
       "localizations": {
         "zh-Hans": {
@@ -265,6 +463,72 @@
         }
       }
     },
+    "Could not find a SHA-256 checksum for this update.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未找到此更新的 SHA-256 校验值。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找不到此更新項目的 SHA-256 校驗碼。"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找不到此更新項目的 SHA-256 校驗碼。"
+          }
+        }
+      }
+    },
+    "Could not reach GitHub Releases (HTTP %lld).": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法连接 GitHub Releases（HTTP %lld）。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法連線至 GitHub Releases（HTTP %lld）。"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法連線至 GitHub Releases（HTTP %lld）。"
+          }
+        }
+      }
+    },
+    "Could not read release information from GitHub.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法解析来自 GitHub 的版本信息。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取來自 GitHub 的版本資訊。"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取來自 GitHub 的版本資料。"
+          }
+        }
+      }
+    },
     "Custom": {
       "localizations": {
         "zh-Hans": {
@@ -349,6 +613,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "不調整"
+          }
+        }
+      }
+    },
+    "Downloading update… %lld%%": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在下载更新… %lld%%"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在下載更新項目… %lld%%"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在下載更新項目… %lld%%"
           }
         }
       }
@@ -463,6 +749,28 @@
         }
       }
     },
+    "Failed to download installer (HTTP %lld).": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载安装包失败（HTTP %lld）。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下載安裝套件失敗（HTTP %lld）。"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下載安裝套件失敗（HTTP %lld）。"
+          }
+        }
+      }
+    },
     "Font size": {
       "localizations": {
         "zh-Hans": {
@@ -573,6 +881,28 @@
         }
       }
     },
+    "GitHub API rate limit reached. Try again later.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已达到 GitHub API 请求上限，请稍后再试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已達到 GitHub API 請求上限，請稍後再試。"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已達到 GitHub API 請求上限，請稍後再試。"
+          }
+        }
+      }
+    },
     "Hide %@": {
       "localizations": {
         "zh-Hans": {
@@ -635,6 +965,94 @@
           "stringUnit": {
             "state": "translated",
             "value": "在「系統設定」›「鍵盤」›「輸入方式」中按一下「編輯」，再按一下 ＋，在繁體中文或簡體中文下加入青杉。"
+          }
+        }
+      }
+    },
+    "Include beta and alpha updates": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接收 Beta 和 Alpha 测试版更新"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "包含 Beta 與 Alpha 測試版更新"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "包括 Beta 及 Alpha 測試版更新"
+          }
+        }
+      }
+    },
+    "Install Update": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安装更新"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安裝更新項目"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安裝更新項目"
+          }
+        }
+      }
+    },
+    "Installation failed (exit code %d).": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安装失败（退出码 %d）。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安裝失敗（結束碼 %d）。"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安裝失敗（結束碼 %d）。"
+          }
+        }
+      }
+    },
+    "Installing update… Cedar will reopen shortly.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在安装更新… 青杉稍后将重新打开。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在安裝更新項目… 青杉稍後將重新打開。"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在安裝更新項目… 青杉稍後將會重新開啟。"
           }
         }
       }
@@ -969,6 +1387,28 @@
         }
       }
     },
+    "Open Cedar Settings…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开青杉设置…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打開青杉設定…"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打開青杉設定…"
+          }
+        }
+      }
+    },
     "Open Keyboard Settings…": {
       "localizations": {
         "zh-Hans": {
@@ -991,24 +1431,24 @@
         }
       }
     },
-    "Open Cedar Settings…": {
+    "Open Release Page…": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "打开青杉设置…"
+            "value": "打开版本页面…"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "打開青杉設定…"
+            "value": "打開版本頁面…"
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "打開青杉設定…"
+            "value": "開啟版本頁面…"
           }
         }
       }
@@ -1299,6 +1739,28 @@
         }
       }
     },
+    "Release Notes…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新日志…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "版本附註…"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "版本備註…"
+          }
+        }
+      }
+    },
     "Remember sentences and words you pick that are not in the dictionary.": {
       "localizations": {
         "zh-Hans": {
@@ -1471,6 +1933,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "回復預設值"
+          }
+        }
+      }
+    },
+    "Retry": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重试"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重試"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重試"
           }
         }
       }
@@ -1673,6 +2157,28 @@
         }
       }
     },
+    "Software Update": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "软件更新"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "軟體更新"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "軟件更新"
+          }
+        }
+      }
+    },
     "Swapped letters": {
       "localizations": {
         "zh-Hans": {
@@ -1713,6 +2219,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "符號"
+          }
+        }
+      }
+    },
+    "The downloaded installer failed Apple signature verification.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载的安装包未通过 Apple 签名验证。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下載的安裝套件未通過 Apple 簽名驗證。"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下載的安裝套件未通過 Apple 簽名驗證。"
+          }
+        }
+      }
+    },
+    "The downloaded installer failed checksum verification.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载的安装包校验失败。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下載的安裝套件校驗失敗。"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下載的安裝套件校驗失敗。"
           }
         }
       }
@@ -1915,6 +2465,72 @@
         }
       }
     },
+    "Update Available (%@)…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有可用更新 (%@)…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有可用更新 (%@)…"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有可用更新 (%@)…"
+          }
+        }
+      }
+    },
+    "Update download URL must use HTTPS.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新下载地址必须使用 HTTPS。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新下載網址必須使用 HTTPS。"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新下載網址必須使用 HTTPS。"
+          }
+        }
+      }
+    },
+    "Updates come from GitHub Releases.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新来自 GitHub Releases。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新來自 GitHub Releases。"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新來自 GitHub Releases。"
+          }
+        }
+      }
+    },
     "Use Halfwidth Punctuation": {
       "localizations": {
         "zh-Hans": {
@@ -1959,6 +2575,28 @@
         }
       }
     },
+    "Verifying download…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在校验安装包…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在驗證安裝套件…"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在驗證安裝套件…"
+          }
+        }
+      }
+    },
     "Version": {
       "localizations": {
         "zh-Hans": {
@@ -1977,6 +2615,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "版本"
+          }
+        }
+      }
+    },
+    "Version %@ is available.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有新版本 %@ 可用。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有新版本 %@ 可供更新。"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有新版本 %@ 可供更新。"
           }
         }
       }
@@ -2153,50 +2813,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "小鶴"
-          }
-        }
-      }
-    },
-    "Cedar is free software under the GNU General Public License v3. License texts are in the app bundle under Contents/Resources/Licenses.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "青杉是自由软件，采用 GNU 通用公共许可证第 3 版。许可证全文位于应用包内的 Contents/Resources/Licenses。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "青杉是自由軟體，採用 GNU 通用公共授權條款第 3 版。授權條款全文位於 App 套件的 Contents/Resources/Licenses。"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "青杉是自由軟件，採用 GNU 通用公共許可證第 3 版。許可證全文位於應用程式套件的 Contents/Resources/Licenses。"
-          }
-        }
-      }
-    },
-    "Cedar is not an input source yet": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "还没有添加青杉输入法"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "尚未加入青杉輸入法"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "尚未加入青杉輸入法"
           }
         }
       }

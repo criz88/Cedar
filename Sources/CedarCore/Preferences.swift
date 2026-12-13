@@ -63,6 +63,14 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var wubiAutoCommitUnique = true
     /// Chinese punctuation output → what to type instead (“ → 「). Keys are the engine's defaults.
     public var punctuationOverrides: [String: String] = [:]
+    /// Automatically check GitHub Releases for newer versions.
+    public var automaticallyCheckForUpdates = true
+    /// Include alpha/beta pre-releases when checking for updates; nil follows the installed version.
+    public var includePrereleaseUpdates: Bool? = nil
+
+    public func effectiveIncludePrereleases(currentVersion: SemanticVersion) -> Bool {
+        includePrereleaseUpdates ?? currentVersion.isPrerelease
+    }
 
     public init() {}
 
@@ -119,6 +127,8 @@ public struct Preferences: Codable, Equatable, Sendable {
         wubiZWildcard = try decode(.wubiZWildcard, d.wubiZWildcard)
         wubiMixedPinyin = try decode(.wubiMixedPinyin, d.wubiMixedPinyin)
         wubiAutoCommitUnique = try decode(.wubiAutoCommitUnique, d.wubiAutoCommitUnique)
+        automaticallyCheckForUpdates = try decode(.automaticallyCheckForUpdates, d.automaticallyCheckForUpdates)
+        includePrereleaseUpdates = try c.decodeIfPresent(Bool.self, forKey: .includePrereleaseUpdates)
     }
 }
 

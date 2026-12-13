@@ -39,7 +39,15 @@ final class SettingsModel: ObservableObject {
 
 struct GeneralPane: View {
     @EnvironmentObject var model: SettingsModel
+    @ObservedObject private var updater = UpdateManager.shared
     @State private var isAdded = InputSources.anyEnabled()
+
+    private var includePrereleases: Binding<Bool> {
+        Binding(
+            get: { model.preferences.effectiveIncludePrereleases(currentVersion: UpdateManager.currentVersion) },
+            set: { EngineHost.shared.preferences.includePrereleaseUpdates = $0 }
+        )
+    }
 
     var body: some View {
         Form {
@@ -84,10 +92,92 @@ struct GeneralPane: View {
                     ForEach(Preferences.fontSizes, id: \.self) { Text("\(Int($0))").tag($0) }
                 }
             }
+            Section("Software Update") {
+                LabeledContent {
+                    updateActionControl
+                } label: {
+                    Text("Cedar \(UpdateManager.currentVersionString)")
+                    updateStatusSubtitle
+                }
+                if case .downloading(_, let progress) = updater.state {
+                    ProgressView(value: progress)
+                }
+                if case .available(let update) = updater.state {
+                    if !update.notes.isEmpty {
+                        ScrollView {
+                            Text(update.notes)
+                                .font(.callout)
+                                .foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .textSelection(.enabled)
+                        }
+                        .frame(maxHeight: 140)
+                    }
+                    HStack {
+                        Button("Release Notes…") { NSWorkspace.shared.open(update.releaseURL) }
+                            .buttonStyle(.link)
+                        Spacer()
+                    }
+                }
+                if case .failed(_, let update) = updater.state {
+                    HStack {
+                        Button("Open Release Page…") {
+                            NSWorkspace.shared.open(update?.releaseURL ?? AppUpdate.releasesPageURL)
+                        }
+                        .buttonStyle(.link)
+                        Spacer()
+                    }
+                }
+                Toggle("Check for updates automatically", isOn: model.binding(\.automaticallyCheckForUpdates))
+                Toggle("Include beta and alpha updates", isOn: includePrereleases)
+            }
         }
         .formStyle(.grouped)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             isAdded = InputSources.anyEnabled()
+        }
+    }
+
+    @ViewBuilder
+    private var updateStatusSubtitle: some View {
+        switch updater.state {
+        case .idle:
+            Text("Updates come from GitHub Releases.")
+        case .checking:
+            Text("Checking for updates…")
+        case .upToDate:
+            Text("Cedar is up to date.")
+        case .available(let update):
+            Text("Version \(update.version.description) is available.")
+        case .downloading(_, let progress):
+            Text("Downloading update… \(Int(progress * 100))%")
+        case .verifying:
+            Text("Verifying download…")
+        case .installing:
+            Text("Installing update… Cedar will reopen shortly.")
+        case .failed(let message, _):
+            Text(message).foregroundStyle(.red)
+        }
+    }
+
+    @ViewBuilder
+    private var updateActionControl: some View {
+        switch updater.state {
+        case .idle, .upToDate:
+            Button("Check for Updates") { updater.checkForUpdates(userInitiated: true) }
+        case .checking, .verifying, .installing:
+            ProgressView().controlSize(.small)
+        case .available(let update):
+            Button("Install Update") { updater.install(update) }
+                .buttonStyle(.borderedProminent)
+        case .downloading:
+            Button("Cancel") { updater.cancelDownload() }
+        case .failed(_, let update):
+            if let update {
+                Button("Retry") { updater.install(update) }
+            } else {
+                Button("Check Again") { updater.checkForUpdates(userInitiated: true) }
+            }
         }
     }
 }

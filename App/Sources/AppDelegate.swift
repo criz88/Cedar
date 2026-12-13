@@ -3,6 +3,7 @@ import AppKit
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         EngineHost.shared.start()
+        UpdateManager.shared.startBackgroundChecks()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -21,6 +22,7 @@ final class SettingsAppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         SettingsWindowController.shared.show(section: initialSection)
+        UpdateManager.shared.checkOnSettingsOpen()
         showObserver = DistributedNotificationCenter.default().addObserver(
             forName: SettingsLauncher.showNotification, object: nil, queue: .main
         ) { _ in

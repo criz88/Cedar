@@ -8,6 +8,7 @@ enum PreferencesMenu {
         case halfWidth = 1
         case settings = 2
         case forget = 3
+        case update = 4
     }
 
     static func make(target: AnyObject, action: Selector, canForget: Bool) -> NSMenu {
@@ -33,6 +34,9 @@ enum PreferencesMenu {
             menu.addItem(forget)
         }
         menu.addItem(.separator())
+        if let version = UpdateManager.availableUpdateVersion {
+            menu.addItem(item(String(localized: "Update Available (\(version))…"), .update))
+        }
         menu.addItem(item(String(localized: "Open Cedar Settings…"), .settings))
         return menu
     }
@@ -42,7 +46,7 @@ enum PreferencesMenu {
     static func apply(_ item: NSMenuItem) {
         switch Tag(rawValue: item.tag) {
         case .halfWidth: EngineHost.shared.preferences.halfWidthPunctuation.toggle()
-        case .settings: SettingsLauncher.open()
+        case .settings, .update: SettingsLauncher.open()
         case .forget, nil: break
         }
     }
