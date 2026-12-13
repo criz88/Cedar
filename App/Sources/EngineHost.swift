@@ -45,13 +45,11 @@ final class EngineHost {
     let contentID: String
     private lazy var converter = Bundle.main.resourceURL.map { ChineseConverter(directory: $0.appendingPathComponent("OpenCC")) }
 
-    static let simplifiedModeID = "app.yuanpin.inputmethod.Yuanpin.Hans"
-    static let traditionalModeID = "app.yuanpin.inputmethod.Yuanpin.Hant"
-
-    /// The input mode the user picked in the input menu; Traditional converts what is shown and
-    /// committed. The session is shared, so this is too (only one input source is active anyway).
-    var isTraditionalMode = false {
-        didSet { applyMode() }
+    /// The input source the user picked: it sets the engine scheme, and Traditional pinyin and
+    /// shuangpin convert what is shown and committed. The session is shared, so this is too (only
+    /// one input source is active at a time anyway).
+    var mode: InputMode = .pinyinSimplified {
+        didSet { if mode != oldValue { applyMode() } }
     }
     /// True in the input method process once IMK activates it; Settings never opens sessions.
     private var servesInput = false
@@ -178,8 +176,8 @@ final class EngineHost {
         session = nil
         do {
             let start = Date()
-            let engine = try Engine(paths: paths, contentID: contentID, options: EngineOptions.make(preferences))
-            let session = InputSession(engine: engine, preferences: preferences)
+            let engine = try Engine(paths: paths, contentID: contentID, options: EngineOptions.make(preferences, scheme: mode.scheme))
+            let session = InputSession(engine: engine, preferences: preferences, scheme: mode.scheme)
             session.tables = tables
             session.chaizi = try? ChaiziLookup(paths: paths, contentID: contentID)
             session.quickPhrases = quickPhrases()
@@ -193,7 +191,11 @@ final class EngineHost {
     }
 
     private func applyMode() {
-        session?.traditional = isTraditionalMode ? preferences.traditionalVariant : nil
+        guard let session else { return }
+        do { try session.switchScheme(mode.scheme) } catch {
+            log.error("switching to \(self.mode.rawValue, privacy: .public) failed: \(String(describing: error), privacy: .public)")
+        }
+        session.traditional = mode.needsConversion ? InputMode.traditionalVariant() : nil
     }
 
     private func quickPhrases() -> [String: [String]] {

@@ -1,5 +1,9 @@
 CFBundleDisplayName = "原拼";
 CFBundleName = "原拼";
 "app.yuanpin.inputmethod.Yuanpin" = "原拼";
-"app.yuanpin.inputmethod.Yuanpin.Hans" = "原拼 – 简体";
-"app.yuanpin.inputmethod.Yuanpin.Hant" = "原拼 – 繁体";
+"app.yuanpin.inputmethod.Yuanpin.Hans" = "原拼 – 简体拼音";
+"app.yuanpin.inputmethod.Yuanpin.Shuangpin.Hans" = "原拼 – 简体双拼";
+"app.yuanpin.inputmethod.Yuanpin.Wubi" = "原拼 – 五笔";
+"app.yuanpin.inputmethod.Yuanpin.Hant" = "原拼 – 繁体拼音";
+"app.yuanpin.inputmethod.Yuanpin.Shuangpin.Hant" = "原拼 – 繁体双拼";
+"app.yuanpin.inputmethod.Yuanpin.Jyutping" = "原拼 – 粤拼";

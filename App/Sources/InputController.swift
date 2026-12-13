@@ -73,19 +73,19 @@ final class ClientHandler: CandidateWindowDelegate {
     func activate() {
         EngineHost.shared.start()
         if let source = TISCopyCurrentKeyboardInputSource()?.takeRetainedValue(),
-           let id = TISGetInputSourceProperty(source, kTISPropertyInputSourceID) {
-            let mode = Unmanaged<CFString>.fromOpaque(id).takeUnretainedValue() as String
-            if mode.hasPrefix(Bundle.main.bundleIdentifier ?? "") { EngineHost.shared.isTraditionalMode = mode == EngineHost.traditionalModeID }
+           let id = TISGetInputSourceProperty(source, kTISPropertyInputSourceID),
+           let mode = InputMode(id: Unmanaged<CFString>.fromOpaque(id).takeUnretainedValue() as String) {
+            EngineHost.shared.mode = mode
         }
         session?.resetContext()
         window?.delegate = self
     }
 
-    func select(mode: String, client: (any IMKTextInput)?) {
-        let traditional = mode == EngineHost.traditionalModeID
-        guard traditional != EngineHost.shared.isTraditionalMode else { return }
+    func select(mode id: String, client: (any IMKTextInput)?) {
+        guard let mode = InputMode(id: id), mode != EngineHost.shared.mode else { return }
         commitRaw(to: client)
-        EngineHost.shared.isTraditionalMode = traditional
+        window?.hide()
+        EngineHost.shared.mode = mode
     }
 
     func deactivate(client: (any IMKTextInput)?) {
@@ -164,7 +164,7 @@ final class ClientHandler: CandidateWindowDelegate {
         shownComposition = composition
         if let list = session.candidates, let window {
             window.delegate = self
-            window.setTraditional(session.traditional != nil)
+            window.setTraditional(EngineHost.shared.mode.writesTraditional)
             window.show(list, inlineText: session.composition?.text ?? "", client: client)
         } else {
             window?.hide()

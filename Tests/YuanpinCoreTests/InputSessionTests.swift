@@ -44,6 +44,7 @@ struct InputSessionTests {
         let copied = dir.appendingPathComponent("msime-others.db")
         if let a = try? fm.contentsEqual(atPath: others.path, andPath: copied.path), a { return dir }
         try? fm.removeItem(at: dir)
+        try fm.createDirectory(at: tmp, withIntermediateDirectories: true)
         try fm.copyItem(at: root.appendingPathComponent("Vendor/data"), to: dir)
         try fm.copyItem(at: others, to: copied)
         return dir
@@ -219,8 +220,9 @@ struct InputSessionTests {
 
     @Test func shuangpinXiaohe() throws {
         var prefs = Preferences()
-        prefs.layout = .xiaohe
+        prefs.shuangpinLayout = .xiaohe
         let session = try Self.makeSession(prefs)
+        try session.switchScheme(.shuangpin)
         _ = "nihc".map { session.handle(.char($0)) }
         #expect(session.candidates?.words.first == "你好")
         #expect(session.composition == Composition(text: "ni hao", caret: 6))
@@ -350,7 +352,7 @@ struct InputSessionTests {
     @Test func savedPreferencesWithoutNewKeysStillDecode() throws {
         let old = #"{"layout":"xiaohe","halfWidthPunctuation":true,"fuzzyPinyin":["z_zh"]}"#
         let prefs = try JSONDecoder().decode(Preferences.self, from: Data(old.utf8))
-        #expect(prefs.layout == .xiaohe && prefs.halfWidthPunctuation && prefs.englishCandidates)
+        #expect(prefs.shuangpinLayout == .xiaohe && prefs.halfWidthPunctuation && prefs.englishCandidates)
         #expect(prefs.fuzzyPinyinEnabled && prefs.fuzzyPinyin == ["z_zh"], "a chosen rule meant fuzzy pinyin was on")
         let none = try JSONDecoder().decode(Preferences.self, from: Data(#"{"fuzzyPinyin":[]}"#.utf8))
         #expect(!none.fuzzyPinyinEnabled && none.fuzzyPinyin.count == Preferences.allFuzzyRules.count, "turning it on covers every pair")
@@ -504,6 +506,70 @@ struct InputSessionTests {
         type("woaibeijing")
         _ = session.select(index: session.candidates!.words.firstIndex(of: "我愛")!)
         #expect(session.composition?.text.hasPrefix("我愛") == true)
+    }
+
+    @Test func wubiTypesFromCodes() throws {
+        try session.switchScheme(.wubi)
+        type("wqvb")
+        #expect(words.first == "你好")
+        #expect(session.handle(.space).commit == "你好")
+    }
+
+    @Test func wubiFifthKeyEntersTheCandidateAndStartsTheNextCode() throws {
+        try session.switchScheme(.wubi)
+        type("wqvb")
+        #expect(session.handle(.char("g")).commit == "你好")
+        #expect(session.composition?.text == "g")
+    }
+
+    @Test func wubiUniqueFullCodeIsEnteredAtOnce() throws {
+        try session.switchScheme(.wubi)
+        // Find a four-key code with a single candidate, then expect it to commit on its own.
+        var prefs = Preferences()
+        prefs.wubiAutoCommitUnique = false
+        let probe = try Self.makeSession(prefs)
+        try probe.switchScheme(.wubi)
+        let code = try #require(["wqiy", "tfnh", "ktmy", "hhhg", "ggll", "ddhd"].first { code in
+            _ = code.map { probe.handle(.char($0)) }
+            defer { _ = probe.handle(.escape) }
+            return probe.candidates?.items.count == 1
+        })
+        let commits = code.map { session.handle(.char($0)).commit }.joined()
+        #expect(!commits.isEmpty && !session.isComposing)
+    }
+
+    @Test func wubiPicksAreNotHeldInline() throws {
+        try session.switchScheme(.wubi)
+        type("ggtt")
+        #expect(session.select(index: 0).commit == "五笔")
+    }
+
+    @Test func jyutpingWritesCantonese() throws {
+        try session.switchScheme(.cantonese)
+        type("neihou")
+        #expect(words.first == "你好")
+        type("gwongdung")
+        _ = session.handle(.escape)
+        type("gwongdung")
+        #expect(words.first == "廣東")
+    }
+
+    @Test func modesMapToSchemesAndScripts() {
+        #expect(InputMode(id: "app.yuanpin.inputmethod.Yuanpin.Hans") == .pinyinSimplified)
+        #expect(InputMode(id: "app.yuanpin.inputmethod.Yuanpin.Shuangpin.Hant") == .shuangpinTraditional)
+        #expect(InputMode(id: "com.apple.keylayout.ABC") == nil)
+        #expect(InputMode.wubi.scheme == .wubi && !InputMode.wubi.needsConversion)
+        #expect(InputMode.jyutping.writesTraditional && !InputMode.jyutping.needsConversion)
+        #expect(InputMode.traditionalVariant(region: "HK") == .hongKong)
+        #expect(InputMode.traditionalVariant(region: "TW") == .taiwan)
+        #expect(InputMode.traditionalVariant(region: "US") == .taiwan)
+    }
+
+    @Test func legacyLayoutBecomesTheShuangpinLayout() throws {
+        let prefs = try JSONDecoder().decode(Preferences.self, from: Data(#"{"layout":"ziranma"}"#.utf8))
+        #expect(prefs.shuangpinLayout == .ziranma)
+        let quanpin = try JSONDecoder().decode(Preferences.self, from: Data(#"{"layout":"quanpin"}"#.utf8))
+        #expect(quanpin.shuangpinLayout == .xiaohe)
     }
 
     @Test func caretMapsThroughSeparators() {

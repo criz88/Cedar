@@ -1,5 +1,9 @@
 CFBundleDisplayName = "Yuanpin";
 CFBundleName = "Yuanpin";
 "app.yuanpin.inputmethod.Yuanpin" = "Yuanpin";
-"app.yuanpin.inputmethod.Yuanpin.Hans" = "Yuanpin – Simplified";
-"app.yuanpin.inputmethod.Yuanpin.Hant" = "Yuanpin – Traditional";
+"app.yuanpin.inputmethod.Yuanpin.Hans" = "Yuanpin Pinyin – Simplified";
+"app.yuanpin.inputmethod.Yuanpin.Shuangpin.Hans" = "Yuanpin Shuangpin – Simplified";
+"app.yuanpin.inputmethod.Yuanpin.Wubi" = "Yuanpin Wubi";
+"app.yuanpin.inputmethod.Yuanpin.Hant" = "Yuanpin Pinyin – Traditional";
+"app.yuanpin.inputmethod.Yuanpin.Shuangpin.Hant" = "Yuanpin Shuangpin – Traditional";
+"app.yuanpin.inputmethod.Yuanpin.Jyutping" = "Yuanpin Jyutping";

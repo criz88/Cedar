@@ -129,9 +129,23 @@ public final class InputSession {
         }
     }
 
-    public init(engine: Engine, preferences: Preferences) {
+    /// The engine scheme of the active input mode.
+    public private(set) var scheme: Engine.Scheme
+
+    public init(engine: Engine, preferences: Preferences, scheme: Engine.Scheme = .quanpin) {
         self.engine = engine
         self.preferences = preferences
+        self.scheme = scheme
+    }
+
+    /// Follows the input mode the user switched to (the composition is dropped).
+    public func switchScheme(_ scheme: Engine.Scheme) throws {
+        guard scheme != self.scheme else { return }
+        try engine.switchScheme(scheme)
+        self.scheme = scheme
+        pickedPrefix = ""
+        _ = apply(Engine.Result(handled: true, commit: nil, revision: 0))
+        listID += 1
     }
 
     public var isComposing: Bool { state.isComposing }
@@ -255,7 +269,8 @@ public final class InputSession {
     /// Holds back text committed mid-composition and releases it with the end of the composition.
     private func finish(_ update: Update) -> Update {
         var update = update
-        if state.isComposing {
+        // Wubi enters each pick at once; the others keep partial picks inline.
+        if state.isComposing, scheme != .wubi {
             pickedPrefix += update.commit
             update.commit = ""
         } else if !pickedPrefix.isEmpty {
@@ -376,8 +391,16 @@ public final class InputSession {
 
     private func handleComposingChar(_ c: Character) -> Update {
         guard let ascii = c.asciiValue else { return .consumed }
+        if c.isLetter, scheme == .wubi, state.editingText.count >= 4 {
+            // A fifth key enters the highlighted candidate (or drops a code with none) and starts
+            // the next code, as wubi input methods do.
+            var commit = ""
+            if hasCandidates, let item = item(at: highlightedIndex) { commit = self.commit(item) } else { _ = apply(engine.command(.cancel)) }
+            commit += apply(engine.keyChar(ascii, shiftOnly: c.isUppercase))
+            return Update(handled: true, commit: commit + autoCommitUniqueWubi())
+        }
         if c.isLetter || c == "'" || state.spellingSymbols.contains(c) {
-            return Update(handled: true, commit: apply(engine.keyChar(ascii)))
+            return Update(handled: true, commit: apply(engine.keyChar(ascii)) + autoCommitUniqueWubi())
         }
         if c.isNumber {
             let result = engine.keyChar(ascii)
@@ -412,6 +435,12 @@ public final class InputSession {
             commit.append(c)
         }
         return Update(handled: true, commit: commit)
+    }
+
+    /// A complete four-key wubi code with exactly one candidate is entered straight away.
+    private func autoCommitUniqueWubi() -> String {
+        guard scheme == .wubi, preferences.wubiAutoCommitUnique, state.editingText.count == 4, state.candidateCount == 1 else { return "" }
+        return apply(engine.select(0, revision: state.revision))
     }
 
     /// Applies the user's punctuation replacements to text a punctuation key produced; the mark

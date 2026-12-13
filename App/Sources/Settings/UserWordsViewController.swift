@@ -10,7 +10,7 @@ final class UserWordsViewController: NSViewController, NSTableViewDataSource, NS
         var entryKind: String { self == .words ? "pinyin" : "quick_phrase" }
         /// Words also lists the English words the engine learned; those can be removed, not added.
         func includes(_ word: Engine.UserWord) -> Bool {
-            self == .words ? word.kind == "pinyin" || word.kind == "english" : word.kind == "quick_phrase"
+            self == .words ? ["pinyin", "english", "wubi", "wubi98"].contains(word.kind) : word.kind == "quick_phrase"
         }
         var valueTitle: String { self == .words ? String(localized: "Word") : String(localized: "Phrase") }
         var keyTitle: String { self == .words ? String(localized: "Pinyin") : String(localized: "Abbreviation") }

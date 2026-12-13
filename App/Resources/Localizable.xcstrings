@@ -177,28 +177,6 @@
         }
       }
     },
-    "Character forms written by the Yuanpin – Traditional input source.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“原拼 – 繁体”输入法使用的字形。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "「原拼 – 繁體」輸入法使用的字形。"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "「原拼 – 繁體」輸入法使用的字形。"
-          }
-        }
-      }
-    },
     "Close": {
       "localizations": {
         "zh-Hans": {
@@ -441,6 +419,28 @@
         }
       }
     },
+    "Enter unique four-key codes automatically": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四码唯一时自动上屏"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四碼唯一時自動送出"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四碼唯一時自動送出"
+          }
+        }
+      }
+    },
     "Extra letters": {
       "localizations": {
         "zh-Hans": {
@@ -525,28 +525,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "用 ⇧⌫ 刪除候選字"
-          }
-        }
-      }
-    },
-    "Full Pinyin": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "全拼"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "全拼"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "全拼"
           }
         }
       }
@@ -639,28 +617,6 @@
         }
       }
     },
-    "Hong Kong": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "香港"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "香港"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "香港"
-          }
-        }
-      }
-    },
     "In System Settings › Keyboard › Input Sources, click Edit, then + and add Yuanpin under Simplified or Traditional Chinese.": {
       "localizations": {
         "zh-Hans": {
@@ -683,24 +639,24 @@
         }
       }
     },
-    "Input method": {
+    "Layout": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "输入方式"
+            "value": "布局"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "輸入方式"
+            "value": "佈局"
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "輸入方式"
+            "value": "佈局"
           }
         }
       }
@@ -789,6 +745,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "學習"
+          }
+        }
+      }
+    },
+    "Microsoft": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "微软"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "微軟"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "微軟"
           }
         }
       }
@@ -1277,6 +1255,28 @@
         }
       }
     },
+    "Read unmatched codes as pinyin": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编码无字时按拼音输入"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "編碼無字時按拼音輸入"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "編碼無字時按拼音輸入"
+          }
+        }
+      }
+    },
     "Redo": {
       "localizations": {
         "zh-Hans": {
@@ -1541,6 +1541,28 @@
         }
       }
     },
+    "Shoudao": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "首道"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "首道"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "首道"
+          }
+        }
+      }
+    },
     "Show All": {
       "localizations": {
         "zh-Hans": {
@@ -1607,134 +1629,46 @@
         }
       }
     },
-    "Shuangpin – Microsoft": {
+    "Shuangpin": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "双拼 – 微软"
+            "value": "双拼"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "雙拼 – 微軟"
+            "value": "雙拼"
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "雙拼 – 微軟"
+            "value": "雙拼"
           }
         }
       }
     },
-    "Shuangpin – Shoudao": {
+    "Smart ABC": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "双拼 – 首道"
+            "value": "智能 ABC"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "雙拼 – 首道"
+            "value": "智慧 ABC"
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "雙拼 – 首道"
-          }
-        }
-      }
-    },
-    "Shuangpin – Smart ABC": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "双拼 – 智能 ABC"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "雙拼 – 智慧 ABC"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "雙拼 – 智能 ABC"
-          }
-        }
-      }
-    },
-    "Shuangpin – Xiaohe": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "双拼 – 小鹤"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "雙拼 – 小鶴"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "雙拼 – 小鶴"
-          }
-        }
-      }
-    },
-    "Shuangpin – Ziranma": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "双拼 – 自然码"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "雙拼 – 自然碼"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "雙拼 – 自然碼"
-          }
-        }
-      }
-    },
-    "Standard (OpenCC)": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "标准（OpenCC）"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "標準（OpenCC）"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "標準（OpenCC）"
+            "value": "智能 ABC"
           }
         }
       }
@@ -1779,72 +1713,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "符號"
-          }
-        }
-      }
-    },
-    "Taiwan": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "台湾"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "臺灣"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "台灣"
-          }
-        }
-      }
-    },
-    "Taiwan, with local vocabulary": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "台湾（含当地用语）"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "臺灣（含在地用語）"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "台灣（含當地用語）"
-          }
-        }
-      }
-    },
-    "Traditional Chinese": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "繁体字形"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "繁體字形"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "繁體字形"
           }
         }
       }
@@ -2091,6 +1959,28 @@
         }
       }
     },
+    "Version": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "版本"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "版本"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "版本"
+          }
+        }
+      }
+    },
     "While typing, ← and → pick a word in the converted sentence to replace. Return enters the sentence.": {
       "localizations": {
         "zh-Hans": {
@@ -2179,6 +2069,94 @@
         }
       }
     },
+    "Wubi": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "五笔"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "五筆"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "五筆"
+          }
+        }
+      }
+    },
+    "Wubi 86": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "86 版"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "86 版"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "86 版"
+          }
+        }
+      }
+    },
+    "Wubi 98": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "98 版"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "98 版"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "98 版"
+          }
+        }
+      }
+    },
+    "Xiaohe": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小鹤"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小鶴"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小鶴"
+          }
+        }
+      }
+    },
     "Yuanpin is free software under the GNU General Public License v3. License texts are in the app bundle under Contents/Resources/Licenses.": {
       "localizations": {
         "zh-Hans": {
@@ -2219,6 +2197,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "尚未加入原拼輸入法"
+          }
+        }
+      }
+    },
+    "Z matches any key": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Z 键作万能键"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Z 鍵作萬用鍵"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Z 鍵作萬用鍵"
+          }
+        }
+      }
+    },
+    "Ziranma": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自然码"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自然碼"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自然碼"
           }
         }
       }

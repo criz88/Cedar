@@ -54,19 +54,26 @@ struct GeneralPane: View {
                     }
                 }
             }
-            Section {
-                Picker("Input method", selection: model.binding(\.layout)) {
-                    ForEach(Preferences.Layout.allCases, id: \.self) { Text($0.title).tag($0) }
+            Section("Shuangpin") {
+                Picker("Layout", selection: model.binding(\.shuangpinLayout)) {
+                    ForEach(Preferences.ShuangpinLayout.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
-                if model.preferences.layout.isShuangpin {
-                    Toggle("Show typed keys instead of pinyin", isOn: model.binding(\.shuangpinShowsKeys))
+                Toggle("Show typed keys instead of pinyin", isOn: model.binding(\.shuangpinShowsKeys))
+            }
+            Section("Wubi") {
+                Picker("Version", selection: model.binding(\.wubiVersion)) {
+                    Text("Wubi 86").tag(Preferences.WubiVersion.wubi86)
+                    Text("Wubi 98").tag(Preferences.WubiVersion.wubi98)
                 }
-                Picker("Traditional Chinese", selection: model.binding(\.traditionalVariant)) {
-                    ForEach(TraditionalVariant.allCases, id: \.self) { Text($0.title).tag($0) }
+                Toggle(isOn: model.binding(\.wubiAutoCommitUnique)) {
+                    Text("Enter unique four-key codes automatically")
                 }
-            } footer: {
-                Text("Character forms written by the Yuanpin – Traditional input source.")
-                    .foregroundStyle(.secondary)
+                Toggle(isOn: model.binding(\.wubiZWildcard)) {
+                    Text("Z matches any key")
+                }
+                Toggle(isOn: model.binding(\.wubiMixedPinyin)) {
+                    Text("Read unmatched codes as pinyin")
+                }
             }
             Section("Typing") {
                 Toggle(isOn: model.binding(\.sentenceCorrection)) {
@@ -269,26 +276,14 @@ struct PunctuationPane: View {
 
 // MARK: Titles
 
-extension Preferences.Layout {
+extension Preferences.ShuangpinLayout {
     var title: String {
         switch self {
-        case .quanpin: String(localized: "Full Pinyin")
-        case .xiaohe: String(localized: "Shuangpin – Xiaohe")
-        case .ziranma: String(localized: "Shuangpin – Ziranma")
-        case .microsoft: String(localized: "Shuangpin – Microsoft")
-        case .smartABC: String(localized: "Shuangpin – Smart ABC")
-        case .shoudao: String(localized: "Shuangpin – Shoudao")
-        }
-    }
-}
-
-extension TraditionalVariant {
-    var title: String {
-        switch self {
-        case .standard: String(localized: "Standard (OpenCC)")
-        case .taiwan: String(localized: "Taiwan")
-        case .taiwanPhrases: String(localized: "Taiwan, with local vocabulary")
-        case .hongKong: String(localized: "Hong Kong")
+        case .xiaohe: String(localized: "Xiaohe")
+        case .ziranma: String(localized: "Ziranma")
+        case .microsoft: String(localized: "Microsoft")
+        case .smartABC: String(localized: "Smart ABC")
+        case .shoudao: String(localized: "Shoudao")
         }
     }
 }
@@ -327,7 +322,7 @@ enum InputSources {
         return sources.contains { source in
             let id = TISGetInputSourceProperty(source, kTISPropertyInputSourceID)
                 .map { Unmanaged<CFString>.fromOpaque($0).takeUnretainedValue() as String }
-            return id == EngineHost.simplifiedModeID || id == EngineHost.traditionalModeID
+            return id.flatMap(InputMode.init(id:)) != nil
         }
     }
 

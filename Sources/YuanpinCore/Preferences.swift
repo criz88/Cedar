@@ -2,11 +2,13 @@ import Foundation
 
 /// User settings. Everything here maps onto an engine session option or host behaviour.
 public struct Preferences: Codable, Equatable, Sendable {
-    public enum Layout: String, Codable, CaseIterable, Sendable {
-        case quanpin
+    /// The shuangpin key layout (the Shuangpin input sources use it, as macOS's 双拼布局).
+    public enum ShuangpinLayout: String, Codable, CaseIterable, Sendable {
         case xiaohe, ziranma, microsoft, smartABC = "smart_abc", shoudao
+    }
 
-        public var isShuangpin: Bool { self != .quanpin }
+    public enum WubiVersion: String, Codable, CaseIterable, Sendable {
+        case wubi86, wubi98
     }
 
     /// How picking a candidate changes later ranking (engine `frequency.mode`).
@@ -18,7 +20,7 @@ public struct Preferences: Codable, Equatable, Sendable {
         case transposition, neighbor, deletion, insertion
     }
 
-    public var layout: Layout = .quanpin
+    public var shuangpinLayout: ShuangpinLayout = .xiaohe
     /// Show the typed shuangpin keys inline instead of the quanpin they spell.
     public var shuangpinShowsKeys = false
     /// Always type ASCII punctuation, like ABC, while still composing Chinese.
@@ -52,12 +54,21 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var sentenceCorrection = false
     /// ⇧⌫ forgets the highlighted candidate (macOS Pinyin: Forget Selected Word).
     public var forgetWordShortcut = true
-    /// Which Traditional Chinese the Traditional input mode writes.
-    public var traditionalVariant: TraditionalVariant = .taiwan
+    public var wubiVersion: WubiVersion = .wubi86
+    /// z stands for any key in a wubi code.
+    public var wubiZWildcard = true
+    /// Wubi codes with no match are read as pinyin.
+    public var wubiMixedPinyin = false
+    /// A full four-key code with a single candidate is entered at once.
+    public var wubiAutoCommitUnique = true
     /// Chinese punctuation output → what to type instead (“ → 「). Keys are the engine's defaults.
     public var punctuationOverrides: [String: String] = [:]
 
     public init() {}
+
+    private enum LegacyKeys: String, CodingKey {
+        case layout
+    }
 
     /// Every Chinese punctuation mark the keyboard types, with its key, in keyboard order.
     public static let punctuation: [(key: String, output: String)] = [
@@ -77,7 +88,9 @@ public struct Preferences: Codable, Equatable, Sendable {
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let d = Preferences()
-        layout = try c.decodeIfPresent(Layout.self, forKey: .layout) ?? d.layout
+        // Before Shuangpin had its own input sources, `layout` held either quanpin or the shuangpin layout.
+        shuangpinLayout = try c.decodeIfPresent(ShuangpinLayout.self, forKey: .shuangpinLayout)
+            ?? (try? decoder.container(keyedBy: LegacyKeys.self).decodeIfPresent(ShuangpinLayout.self, forKey: .layout)) ?? d.shuangpinLayout
         shuangpinShowsKeys = try c.decodeIfPresent(Bool.self, forKey: .shuangpinShowsKeys) ?? d.shuangpinShowsKeys
         halfWidthPunctuation = try c.decodeIfPresent(Bool.self, forKey: .halfWidthPunctuation) ?? d.halfWidthPunctuation
         let rules = try c.decodeIfPresent(Set<String>.self, forKey: .fuzzyPinyin)
@@ -99,16 +112,26 @@ public struct Preferences: Codable, Equatable, Sendable {
         sentenceCorrection = try c.decodeIfPresent(Bool.self, forKey: .sentenceCorrection) ?? d.sentenceCorrection
         forgetWordShortcut = try c.decodeIfPresent(Bool.self, forKey: .forgetWordShortcut) ?? d.forgetWordShortcut
         punctuationOverrides = try c.decodeIfPresent([String: String].self, forKey: .punctuationOverrides) ?? d.punctuationOverrides
-        traditionalVariant = try c.decodeIfPresent(TraditionalVariant.self, forKey: .traditionalVariant) ?? d.traditionalVariant
+        wubiVersion = try c.decodeIfPresent(WubiVersion.self, forKey: .wubiVersion) ?? d.wubiVersion
+        wubiZWildcard = try c.decodeIfPresent(Bool.self, forKey: .wubiZWildcard) ?? d.wubiZWildcard
+        wubiMixedPinyin = try c.decodeIfPresent(Bool.self, forKey: .wubiMixedPinyin) ?? d.wubiMixedPinyin
+        wubiAutoCommitUnique = try c.decodeIfPresent(Bool.self, forKey: .wubiAutoCommitUnique) ?? d.wubiAutoCommitUnique
     }
 }
 
 public enum EngineOptions {
-    /// Session options JSON (minus `version`/`paths`) for the given preferences.
-    public static func make(_ prefs: Preferences) -> [String: Any] {
-        var options: [String: Any] = [
-            "scheme": prefs.layout.isShuangpin ? "shuangpin" : "quanpin",
-            "enabled_schemes": ["quanpin", "shuangpin"],
+    /// Session options JSON (minus `version`/`paths`) for the given preferences, starting in `scheme`.
+    public static func make(_ prefs: Preferences, scheme: Engine.Scheme = .quanpin) -> [String: Any] {
+        [
+            "scheme": scheme.name,
+            "shuangpin": ["profile": prefs.shuangpinLayout.rawValue, "preedit_shows_keys": prefs.shuangpinShowsKeys],
+            "wubi": ["profile": prefs.wubiVersion.rawValue, "mixed_pinyin": prefs.wubiMixedPinyin, "z_wildcard": prefs.wubiZWildcard],
+        ].merging(common(prefs)) { a, _ in a }
+    }
+
+    private static func common(_ prefs: Preferences) -> [String: Any] {
+        [
+            "enabled_schemes": Engine.Scheme.allCases.map(\.name),
             "autocorrect": Preferences.Autocorrect.allCases.filter(prefs.autocorrect.contains).map(\.rawValue),
             "fuzzy_pinyin": prefs.fuzzyPinyinEnabled ? prefs.fuzzyPinyin.sorted() : [],
             // About one collapsed row of the system candidate window.
@@ -139,9 +162,5 @@ public enum EngineOptions {
                 "date_time_menu": false,
             ],
         ]
-        if prefs.layout.isShuangpin {
-            options["shuangpin"] = ["profile": prefs.layout.rawValue, "preedit_shows_keys": prefs.shuangpinShowsKeys]
-        }
-        return options
     }
 }

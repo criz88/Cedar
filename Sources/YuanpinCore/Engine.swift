@@ -76,9 +76,26 @@ public final class Engine {
         case moveHome = 6
         case moveEnd = 7
         case deleteForward = 8
+        case openCandidateList = 11
         case conversionLeft = 12
         case conversionRight = 13
         case commitRawWithoutLearning = 14
+    }
+
+    /// The engine schemes Yuanpin's input modes use.
+    public enum Scheme: UInt32, CaseIterable, Sendable {
+        case quanpin = 0, shuangpin = 1, wubi = 2, cantonese = 5, zhuyin = 6
+
+        /// The name session options use.
+        public var name: String {
+            switch self {
+            case .quanpin: "quanpin"
+            case .shuangpin: "shuangpin"
+            case .wubi: "wubi"
+            case .cantonese: "cantonese"
+            case .zhuyin: "zhuyin"
+            }
+        }
     }
 
     public enum IntOption: UInt32 {
@@ -110,6 +127,15 @@ public final class Engine {
         let dictionaries = try Self.prepareRuntime(paths: paths, contentID: contentID)
         var json = options
         json["version"] = 1
+        // 粤拼 and 注音 read their own databases next to the main data, if they are there.
+        if json["language_dictionaries"] == nil {
+            var languages: [String: String] = [:]
+            for (scheme, file) in [("cantonese", "msime-cantonese.db"), ("zhuyin", "msime-zhuyin.db")] {
+                let url = paths.resources.appendingPathComponent(file)
+                if fm.fileExists(atPath: url.path) { languages[scheme] = url.path }
+            }
+            json["language_dictionaries"] = languages
+        }
         json["paths"] = [
             "resources": paths.resources.path,
             "user_data": paths.userData.path,
@@ -131,7 +157,9 @@ public final class Engine {
         msime_engine_flush_learning(0)
     }
 
-    private static let schemes = UInt32(1 << MSIME_ENGINE_SCHEME_QUANPIN) | UInt32(1 << MSIME_ENGINE_SCHEME_SHUANGPIN)
+    /// Every scheme a session may switch to; the runtime is prepared for exactly these (it must
+    /// match the sessions' `enabled_schemes`).
+    private static let schemes = Scheme.allCases.reduce(UInt32(0)) { $0 | (1 << $1.rawValue) }
 
     private static func prepareRuntime(paths: Paths, contentID: String) throws -> String {
         try withPaths(paths) { cPaths in
@@ -254,6 +282,11 @@ public final class Engine {
 
     public func keyPunct(_ ascii: UInt8) -> Result {
         call { msime_engine_key_punct(session, ascii, $0) }
+    }
+
+    /// Switches scheme (the composition is dropped). Throws if its dictionary cannot be opened.
+    public func switchScheme(_ scheme: Scheme) throws {
+        try Self.check("switch_scheme", msime_engine_switch_scheme(session, scheme.rawValue))
     }
 
     public func command(_ command: Command) -> Result {

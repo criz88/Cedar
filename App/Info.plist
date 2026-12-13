@@ -76,6 +76,60 @@
 				<key>tsInputModeScriptKey</key>
 				<string>smSimpChinese</string>
 			</dict>
+			<key>app.yuanpin.inputmethod.Yuanpin.Shuangpin.Hans</key>
+			<dict>
+				<key>TISInputSourceID</key>
+				<string>app.yuanpin.inputmethod.Yuanpin.Shuangpin.Hans</string>
+				<key>TISIntendedLanguage</key>
+				<string>zh-Hans</string>
+				<key>TISIconIsTemplate</key>
+				<true/>
+				<key>tsInputModeCharacterRepertoireKey</key>
+				<array>
+					<string>Hans</string>
+				</array>
+				<key>tsInputModeDefaultStateKey</key>
+				<false/>
+				<key>tsInputModeIsVisibleKey</key>
+				<true/>
+				<key>tsInputModeMenuIconFileKey</key>
+				<string>MenuIconShuangpin.pdf</string>
+				<key>tsInputModeAlternateMenuIconFileKey</key>
+				<string>MenuIconShuangpin.pdf</string>
+				<key>tsInputModePaletteIconFileKey</key>
+				<string>MenuIconShuangpin.pdf</string>
+				<key>tsInputModePrimaryInScriptKey</key>
+				<false/>
+				<key>tsInputModeScriptKey</key>
+				<string>smSimpChinese</string>
+			</dict>
+			<key>app.yuanpin.inputmethod.Yuanpin.Wubi</key>
+			<dict>
+				<key>TISInputSourceID</key>
+				<string>app.yuanpin.inputmethod.Yuanpin.Wubi</string>
+				<key>TISIntendedLanguage</key>
+				<string>zh-Hans</string>
+				<key>TISIconIsTemplate</key>
+				<true/>
+				<key>tsInputModeCharacterRepertoireKey</key>
+				<array>
+					<string>Hans</string>
+				</array>
+				<key>tsInputModeDefaultStateKey</key>
+				<false/>
+				<key>tsInputModeIsVisibleKey</key>
+				<true/>
+				<key>tsInputModeMenuIconFileKey</key>
+				<string>MenuIconWubi.pdf</string>
+				<key>tsInputModeAlternateMenuIconFileKey</key>
+				<string>MenuIconWubi.pdf</string>
+				<key>tsInputModePaletteIconFileKey</key>
+				<string>MenuIconWubi.pdf</string>
+				<key>tsInputModePrimaryInScriptKey</key>
+				<false/>
+				<key>tsInputModeScriptKey</key>
+				<string>smSimpChinese</string>
+			</dict>
 			<key>app.yuanpin.inputmethod.Yuanpin.Hant</key>
 			<dict>
 				<key>TISInputSourceID</key>
@@ -103,11 +157,69 @@
 				<key>tsInputModeScriptKey</key>
 				<string>smTradChinese</string>
 			</dict>
+			<key>app.yuanpin.inputmethod.Yuanpin.Shuangpin.Hant</key>
+			<dict>
+				<key>TISInputSourceID</key>
+				<string>app.yuanpin.inputmethod.Yuanpin.Shuangpin.Hant</string>
+				<key>TISIntendedLanguage</key>
+				<string>zh-Hant</string>
+				<key>TISIconIsTemplate</key>
+				<true/>
+				<key>tsInputModeCharacterRepertoireKey</key>
+				<array>
+					<string>Hant</string>
+				</array>
+				<key>tsInputModeDefaultStateKey</key>
+				<false/>
+				<key>tsInputModeIsVisibleKey</key>
+				<true/>
+				<key>tsInputModeMenuIconFileKey</key>
+				<string>MenuIconShuangpinHant.pdf</string>
+				<key>tsInputModeAlternateMenuIconFileKey</key>
+				<string>MenuIconShuangpinHant.pdf</string>
+				<key>tsInputModePaletteIconFileKey</key>
+				<string>MenuIconShuangpinHant.pdf</string>
+				<key>tsInputModePrimaryInScriptKey</key>
+				<false/>
+				<key>tsInputModeScriptKey</key>
+				<string>smTradChinese</string>
+			</dict>
+			<key>app.yuanpin.inputmethod.Yuanpin.Jyutping</key>
+			<dict>
+				<key>TISInputSourceID</key>
+				<string>app.yuanpin.inputmethod.Yuanpin.Jyutping</string>
+				<key>TISIntendedLanguage</key>
+				<string>yue-Hant</string>
+				<key>TISIconIsTemplate</key>
+				<true/>
+				<key>tsInputModeCharacterRepertoireKey</key>
+				<array>
+					<string>Hant</string>
+				</array>
+				<key>tsInputModeDefaultStateKey</key>
+				<false/>
+				<key>tsInputModeIsVisibleKey</key>
+				<true/>
+				<key>tsInputModeMenuIconFileKey</key>
+				<string>MenuIconJyutping.pdf</string>
+				<key>tsInputModeAlternateMenuIconFileKey</key>
+				<string>MenuIconJyutping.pdf</string>
+				<key>tsInputModePaletteIconFileKey</key>
+				<string>MenuIconJyutping.pdf</string>
+				<key>tsInputModePrimaryInScriptKey</key>
+				<true/>
+				<key>tsInputModeScriptKey</key>
+				<string>smTradChinese</string>
+			</dict>
 		</dict>
 		<key>tsVisibleInputModeOrderedArrayKey</key>
 		<array>
 			<string>app.yuanpin.inputmethod.Yuanpin.Hans</string>
+			<string>app.yuanpin.inputmethod.Yuanpin.Shuangpin.Hans</string>
+			<string>app.yuanpin.inputmethod.Yuanpin.Wubi</string>
 			<string>app.yuanpin.inputmethod.Yuanpin.Hant</string>
+			<string>app.yuanpin.inputmethod.Yuanpin.Shuangpin.Hant</string>
+			<string>app.yuanpin.inputmethod.Yuanpin.Jyutping</string>
 		</array>
 	</dict>
 </dict>

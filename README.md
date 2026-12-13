@@ -15,8 +15,8 @@ sentence conversion.
 - Your own words and quick phrases; any Chinese punctuation mark can be replaced (「」 quotes).
 - 全拼 and 双拼 (小鹤, 自然码, 微软, 智能 ABC, 首道), fuzzy pinyin, spelling correction, local learning
   with a learned-words list; all in Yuanpin Settings (input menu → Open Yuanpin Settings…). Sidebar icons: Hugeicons (MIT).
-- Simplified and Traditional input sources (Traditional via OpenCC: standard, Taiwan, Taiwan with
-  local vocabulary, Hong Kong).
+- Input sources like Apple's: Simplified 拼音 / 双拼 / 五笔, Traditional 拼音 / 双拼 (OpenCC
+  conversion, Taiwan or Hong Kong forms by region), Cantonese 粤拼.
 - English, Simplified Chinese, Traditional Chinese (Taiwan) and Traditional Chinese (Hong Kong) UI.
 
 ## Build and install

@@ -33,18 +33,27 @@ system Pinyin input method, while using the 水杉 (msime) engine for better con
 | `scripts/` | `fetch-engine.sh` (vendor), `install.sh` (build + install + register), `input-source.swift` (TIS register/enable/select/status), `make-icon.swift` (menu icon). |
 | `project.yml` | XcodeGen spec. `Yuanpin.xcodeproj` is generated and not committed. |
 
-## Simplified and Traditional
+## Input sources
 
-Two input modes in `Info.plist` (`….Hans`, `….Hant`); users add and remove them only in System
-Settings › Keyboard › Input Sources, as with Apple's input methods (Settings does not duplicate
-that). The installer (`scripts/make-pkg.sh`, `scripts/pkg/`) runs `Yuanpin --register` and never
-enables a source; Settings › General shows a pointer to System Settings until one is added. The engine only writes
-Simplified, so in the Traditional mode `InputSession` converts what it shows and commits with
-`ChineseConverter` (OpenCC 1.4.2 dictionaries in `App/Resources/OpenCC`, OpenCC's conversion
-chains: s2t, s2tw, s2twp, s2hk) and feeds the sentence model a Simplified context. Picks commit
-from the unconverted list and are converted once, on the way out. IMK reports the mode through
-`setValue(_:forTag: kTextServiceInputModePropertyTag)`; the candidate window switches its
-sorting-bar labels (詞頻 部首 筆畫…) and font language.
+Like Apple's Chinese input methods, each way of typing is its own input source under its
+language (`InputMode`, `Info.plist`): Simplified 拼音 (`….Hans`), 双拼 (`….Shuangpin.Hans`),
+五笔 (`….Wubi`); Traditional 拼音 (`….Hant`), 双拼 (`….Shuangpin.Hant`); Cantonese 粤拼
+(`….Jyutping`, `yue-Hant`). Users add them only in System Settings › Keyboard › Input Sources;
+Settings holds per-method options (双拼布局, 五笔版本…), as Apple's do. One engine session is
+prepared for all five schemes and `switch_scheme`s (≈1 ms) when IMK reports the mode through
+`setValue(_:forTag: kTextServiceInputModePropertyTag)`.
+
+- 五笔 / 注音 / 粤拼 data come from the matching msime-dictionary release (pinned in `engine.env`,
+  licenses in `Vendor/data/licenses`). 五笔 is merged into the generation (first prepare ≈3 s);
+  粤拼 is read through `language_dictionaries`. 注音 is fetched but not offered yet: its whole-
+  sentence conversion and Dachen keys (`,./;-` are bopomofo) need their own key handling.
+- Traditional 拼音/双拼: the engine writes Simplified, so `InputSession` converts what it shows and
+  commits with `ChineseConverter` (OpenCC 1.4.2, `App/Resources/OpenCC`): Taiwan forms, or Hong
+  Kong forms when the region is HK/MO. Picks commit from the unconverted list and are converted
+  once; the sentence model gets Simplified context. 粤拼's dictionary is already Traditional.
+- 五笔 (host rules): a fifth key enters the highlighted candidate and starts the next code; a
+  unique four-key code commits at once (setting); picks are never held inline.
+- Name it 五笔, not 王码 / 五笔字型 (trademarks; upstream asks for this).
 
 ## Settings ⇄ input method
 
