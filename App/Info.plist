@@ -63,8 +63,6 @@
 				<array>
 					<string>Hans</string>
 				</array>
-				<key>tsInputModeDefaultStateKey</key>
-				<true/>
 				<key>tsInputModeIsVisibleKey</key>
 				<true/>
 				<key>tsInputModeMenuIconFileKey</key>
@@ -74,7 +72,7 @@
 				<key>tsInputModePaletteIconFileKey</key>
 				<string>MenuIcon.pdf</string>
 				<key>tsInputModePrimaryInScriptKey</key>
-				<true/>
+				<false/>
 				<key>tsInputModeScriptKey</key>
 				<string>smSimpChinese</string>
 			</dict>
@@ -90,8 +88,6 @@
 				<array>
 					<string>Hans</string>
 				</array>
-				<key>tsInputModeDefaultStateKey</key>
-				<false/>
 				<key>tsInputModeIsVisibleKey</key>
 				<true/>
 				<key>tsInputModeMenuIconFileKey</key>
@@ -117,8 +113,6 @@
 				<array>
 					<string>Hans</string>
 				</array>
-				<key>tsInputModeDefaultStateKey</key>
-				<false/>
 				<key>tsInputModeIsVisibleKey</key>
 				<true/>
 				<key>tsInputModeMenuIconFileKey</key>
@@ -144,8 +138,6 @@
 				<array>
 					<string>Hant</string>
 				</array>
-				<key>tsInputModeDefaultStateKey</key>
-				<false/>
 				<key>tsInputModeIsVisibleKey</key>
 				<true/>
 				<key>tsInputModeMenuIconFileKey</key>
@@ -155,7 +147,7 @@
 				<key>tsInputModePaletteIconFileKey</key>
 				<string>MenuIconHant.pdf</string>
 				<key>tsInputModePrimaryInScriptKey</key>
-				<true/>
+				<false/>
 				<key>tsInputModeScriptKey</key>
 				<string>smTradChinese</string>
 			</dict>
@@ -171,8 +163,6 @@
 				<array>
 					<string>Hant</string>
 				</array>
-				<key>tsInputModeDefaultStateKey</key>
-				<false/>
 				<key>tsInputModeIsVisibleKey</key>
 				<true/>
 				<key>tsInputModeMenuIconFileKey</key>
@@ -198,8 +188,6 @@
 				<array>
 					<string>Hant</string>
 				</array>
-				<key>tsInputModeDefaultStateKey</key>
-				<false/>
 				<key>tsInputModeIsVisibleKey</key>
 				<true/>
 				<key>tsInputModeMenuIconFileKey</key>
@@ -209,7 +197,7 @@
 				<key>tsInputModePaletteIconFileKey</key>
 				<string>MenuIconJyutping.pdf</string>
 				<key>tsInputModePrimaryInScriptKey</key>
-				<true/>
+				<false/>
 				<key>tsInputModeScriptKey</key>
 				<string>smTradChinese</string>
 			</dict>
@@ -225,8 +213,6 @@
 				<array>
 					<string>Hant</string>
 				</array>
-				<key>tsInputModeDefaultStateKey</key>
-				<false/>
 				<key>tsInputModeIsVisibleKey</key>
 				<true/>
 				<key>tsInputModeMenuIconFileKey</key>
