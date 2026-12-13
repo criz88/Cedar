@@ -272,11 +272,28 @@ public final class Engine {
     /// Adds `replacement`, deletes `previous`, or replaces one with the other. Fails with
     /// `MSIME_ENGINE_BUSY` while any session on these paths is open.
     public static func edit(previous: UserWord?, replacement: UserWord?, paths: Paths, contentID: String) throws {
+        try edit([Edit(previous: previous, replacement: replacement)], paths: paths, contentID: contentID)
+    }
+
+    /// Applies `edits` in order, stopping at the first that fails.
+    public static func edit(_ edits: [Edit], paths: Paths, contentID: String) throws {
         let dictionaries = try prepareRuntime(paths: paths, contentID: contentID)
-        struct Edit: Encodable { var previous: UserWord?; var replacement: UserWord? }
-        let json = try JSONEncoder().encode(Edit(previous: previous, replacement: replacement))
         try withPaths(paths, dictionaries: dictionaries) { cPaths in
-            try check("user_dict_edit", withCBuffer(json) { msime_engine_user_dict_edit(&cPaths, $0, $1) })
+            for edit in edits {
+                let json = try JSONEncoder().encode(edit)
+                try check("user_dict_edit", withCBuffer(json) { msime_engine_user_dict_edit(&cPaths, $0, $1) })
+            }
+        }
+    }
+
+    /// One change to the personal dictionary: `replacement` alone adds, `previous` alone deletes.
+    public struct Edit: Encodable, Equatable, Sendable {
+        public var previous: UserWord?
+        public var replacement: UserWord?
+
+        public init(previous: UserWord?, replacement: UserWord?) {
+            self.previous = previous
+            self.replacement = replacement
         }
     }
 

@@ -146,8 +146,8 @@ final class EngineHost {
         try Engine.userWords(paths: paths, contentID: contentID)
     }
 
-    func edit(previous: Engine.UserWord?, replacement: Engine.UserWord?) throws {
-        try maintain { try Engine.edit(previous: previous, replacement: replacement, paths: paths, contentID: contentID) }
+    func edit(_ edits: [Engine.Edit]) throws {
+        try maintain { try Engine.edit(edits, paths: paths, contentID: contentID) }
     }
 
     func resetLearning() throws {

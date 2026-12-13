@@ -9,8 +9,8 @@ final class UserWordsViewController: NSViewController, NSTableViewDataSource, NS
 
         var entryKind: String { self == .words ? "pinyin" : "quick_phrase" }
         /// Words also lists the English words the engine learned; those can be removed, not added.
-        func includes(_ word: Engine.UserWord) -> Bool {
-            self == .words ? ["pinyin", "english", "wubi", "wubi98"].contains(word.kind) : word.kind == "quick_phrase"
+        func rows(_ dictionary: [Engine.UserWord]) -> [PersonalWord] {
+            self == .words ? PersonalWord.words(in: dictionary) : PersonalWord.quickPhrases(in: dictionary)
         }
         var valueTitle: String { self == .words ? String(localized: "Word") : String(localized: "Phrase") }
         var keyTitle: String { self == .words ? String(localized: "Pinyin") : String(localized: "Abbreviation") }
@@ -18,7 +18,8 @@ final class UserWordsViewController: NSViewController, NSTableViewDataSource, NS
     }
 
     private let kind: Kind
-    private var words: [Engine.UserWord] = []
+    private var dictionary: [Engine.UserWord] = []
+    private var words: [PersonalWord] = []
     private let table = NSTableView()
     private let emptyLabel = NSTextField(labelWithString: "")
     private let errorLabel = NSTextField(wrappingLabelWithString: "")
@@ -101,12 +102,13 @@ final class UserWordsViewController: NSViewController, NSTableViewDataSource, NS
 
     private func reload() {
         do {
-            words = try EngineHost.shared.userWords().filter(kind.includes)
+            dictionary = try EngineHost.shared.userWords()
             errorLabel.stringValue = ""
         } catch {
-            words = []
+            dictionary = []
             errorLabel.stringValue = String(describing: error)
         }
+        words = kind.rows(dictionary)
         sort()
         table.reloadData()
         emptyLabel.isHidden = !words.isEmpty
@@ -131,13 +133,15 @@ final class UserWordsViewController: NSViewController, NSTableViewDataSource, NS
     }
 
     @objc private func editClicked() {
-        guard table.clickedRow >= 0, words[table.clickedRow].kind == kind.entryKind else { return }
+        guard table.clickedRow >= 0, words[table.clickedRow].entry?.kind == kind.entryKind else { return }
         presentEditor(for: words[table.clickedRow])
     }
 
-    private func presentEditor(for word: Engine.UserWord?) {
-        let editor = UserWordEditor(kind: kind, editing: word) { [weak self] replacement in
-            self?.perform { try EngineHost.shared.edit(previous: word, replacement: replacement) }
+    private func presentEditor(for word: PersonalWord?) {
+        let editor = UserWordEditor(kind: kind, editing: word?.entry) { [weak self] replacement in
+            guard let self else { return }
+            let edits = word?.replacing(with: replacement, in: dictionary) ?? [Engine.Edit(previous: nil, replacement: replacement)]
+            perform { try EngineHost.shared.edit(edits) }
         }
         presentAsSheet(editor)
     }
@@ -145,7 +149,7 @@ final class UserWordsViewController: NSViewController, NSTableViewDataSource, NS
     private func removeSelected() {
         let doomed = table.selectedRowIndexes.map { words[$0] }
         guard !doomed.isEmpty else { return }
-        perform { for word in doomed { try EngineHost.shared.edit(previous: word, replacement: nil) } }
+        perform { try EngineHost.shared.edit(PersonalWord.removing(doomed, from: dictionary)) }
     }
 
     @objc private func confirmReset() {
@@ -197,7 +201,7 @@ final class UserWordsViewController: NSViewController, NSTableViewDataSource, NS
             return cell
         }()
         let word = words[row]
-        cell.textField?.stringValue = column.identifier.rawValue == "key" ? word.key.replacingOccurrences(of: "'", with: " ") : word.value
+        cell.textField?.stringValue = column.identifier.rawValue == "key" ? word.key : word.value
         return cell
     }
 
