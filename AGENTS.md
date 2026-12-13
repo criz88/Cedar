@@ -35,8 +35,9 @@ system Pinyin input method, while using the 水杉 (msime) engine for better con
 
 ## Simplified and Traditional
 
-Two input modes in `Info.plist` (`….Hans`, `….Hant`); users add them like any input source (or
-with the toggles in Settings › General, which call `TISEnableInputSource`). The engine only writes
+Two input modes in `Info.plist` (`….Hans`, `….Hant`); users add and remove them only in System
+Settings › Keyboard › Input Sources, as with Apple's input methods (Settings does not duplicate
+that). The engine only writes
 Simplified, so in the Traditional mode `InputSession` converts what it shows and commits with
 `ChineseConverter` (OpenCC 1.4.2 dictionaries in `App/Resources/OpenCC`, OpenCC's conversion
 chains: s2t, s2tw, s2twp, s2hk) and feeds the sentence model a Simplified context. Picks commit

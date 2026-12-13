@@ -177,6 +177,28 @@
         }
       }
     },
+    "Character forms written by the Yuanpin – Traditional input source.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“原拼 – 繁体”输入法使用的字形。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「原拼 – 繁體」輸入法使用的字形。"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「原拼 – 繁體」輸入法使用的字形。"
+          }
+        }
+      }
+    },
     "Close": {
       "localizations": {
         "zh-Hans": {
@@ -657,28 +679,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "輸入方式"
-          }
-        }
-      }
-    },
-    "Input sources": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "输入法"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "輸入法"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "輸入法"
           }
         }
       }
@@ -1779,28 +1779,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "台灣（含當地用語）"
-          }
-        }
-      }
-    },
-    "The same as adding them in System Settings › Keyboard › Input Sources. Traditional converts what you type with OpenCC.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "与在“系统设置”›“键盘”›“输入法”中添加相同。繁体由 OpenCC 转换。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "與在「系統設定」›「鍵盤」›「輸入方式」中加入相同。繁體由 OpenCC 轉換。"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "與在「系統設定」›「鍵盤」›「輸入方式」中加入相同。繁體由 OpenCC 轉換。"
           }
         }
       }
