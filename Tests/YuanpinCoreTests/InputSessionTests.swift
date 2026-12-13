@@ -42,11 +42,15 @@ struct InputSessionTests {
         let fm = FileManager.default
         let others = root.appendingPathComponent("App/Resources/Engine/msime-others.db")
         let copied = dir.appendingPathComponent("msime-others.db")
-        if let a = try? fm.contentsEqual(atPath: others.path, andPath: copied.path), a { return dir }
+        let stamp = root.appendingPathComponent("Vendor/.stamp")
+        let copiedStamp = dir.appendingPathComponent(".stamp")
+        if fm.contentsEqual(atPath: others.path, andPath: copied.path),
+           fm.contentsEqual(atPath: stamp.path, andPath: copiedStamp.path) { return dir }
         try? fm.removeItem(at: dir)
         try fm.createDirectory(at: tmp, withIntermediateDirectories: true)
         try fm.copyItem(at: root.appendingPathComponent("Vendor/data"), to: dir)
         try fm.copyItem(at: others, to: copied)
+        try? fm.copyItem(at: stamp, to: copiedStamp)
         return dir
     }
 
@@ -609,6 +613,38 @@ struct InputSessionTests {
         #expect(prefs.shuangpinLayout == .ziranma)
         let quanpin = try JSONDecoder().decode(Preferences.self, from: Data(#"{"layout":"quanpin"}"#.utf8))
         #expect(quanpin.shuangpinLayout == .xiaohe)
+    }
+
+    @Test func coldPrepareSeedsFastAndReplaysExistingUserWords() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("yuanpin-prepare-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: tmp) }
+        let paths = Engine.Paths(
+            resources: try Self.resources(root: root, tmp: FileManager.default.temporaryDirectory.appendingPathComponent("yuanpin-tests")),
+            userData: tmp.appendingPathComponent("user"),
+            cache: tmp.appendingPathComponent("cache")
+        )
+        try Engine.prepare(paths: paths, contentID: "old-gen")
+        try Engine.edit(previous: nil, replacement: Engine.UserWord(kind: "pinyin", key: "ce'shi'ci", value: "测世辞", weight: 5_000_000), paths: paths, contentID: "old-gen")
+        try Engine.edit(previous: nil, replacement: Engine.UserWord(kind: "wubi", key: "abcd", value: "五笔测试", weight: 5_000_000), paths: paths, contentID: "old-gen")
+
+        let clock = ContinuousClock()
+        let elapsed = try clock.measure {
+            try Engine.prepare(paths: paths, contentID: "new-gen")
+        }
+        #expect(elapsed < .milliseconds(500), "pre-merged + APFS clonefile cold prepare should take ~5–20 ms, took \(elapsed)")
+
+        let engine = try Engine(paths: paths, contentID: "new-gen", options: EngineOptions.make(Preferences()))
+        let upgraded = InputSession(engine: engine, preferences: Preferences())
+        _ = "ceshici".map { upgraded.handle(.char($0)) }
+        #expect(upgraded.candidates?.words.first == "测世辞", "pinyin personal words replay into the new generation")
+        _ = upgraded.handle(.escape)
+        try upgraded.switchScheme(.wubi)
+        _ = "abcd".map { upgraded.handle(.char($0)) }
+        #expect(upgraded.candidates?.words.first == "五笔测试", "wubi personal words replay into the new generation")
+        _ = upgraded.handle(.escape)
+        _ = "wqvb".map { upgraded.handle(.char($0)) }
+        #expect(upgraded.candidates?.words.first == "你好", "shipped wubi table works from pre-merged msime-pinyin.db")
     }
 
     @Test func caretMapsThroughSeparators() {

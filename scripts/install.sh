@@ -19,6 +19,7 @@ mkdir -p "$HOME/Library/Input Methods"
 # The running server keeps the old binary mapped; IMK relaunches it on the next keystroke.
 pkill -x Yuanpin 2>/dev/null || true
 rsync -a --delete "$src/" "$dest/"
+"$dest/Contents/MacOS/Yuanpin" --prepare || true
 swift scripts/input-source.swift register "$dest"
 swift scripts/input-source.swift enable || true
 swift scripts/input-source.swift status

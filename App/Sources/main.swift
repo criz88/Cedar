@@ -9,6 +9,16 @@ if CommandLine.arguments.contains("--version") {
     exit(0)
 }
 
+if CommandLine.arguments.contains("--prepare") {
+    do {
+        try EngineHost.shared.prepare()
+        exit(0)
+    } catch {
+        fputs("prepare failed: \(error)\n", stderr)
+        exit(1)
+    }
+}
+
 // `Yuanpin --register` makes the input sources known to macOS (the installer runs it). It does not
 // enable them: like Apple's input methods, users add Simplified or Traditional in System Settings.
 if CommandLine.arguments.contains("--register") {

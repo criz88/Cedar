@@ -8,6 +8,7 @@ app="$2/Library/Input Methods/Yuanpin.app"
 
 # A running copy keeps the old binary; IMK starts the new one on the next keystroke.
 /usr/bin/killall -u "$(id -un)" Yuanpin 2>/dev/null || true
+"$app/Contents/MacOS/Yuanpin" --prepare || true
 "$app/Contents/MacOS/Yuanpin" --register || true
 /usr/bin/open -n "$app" --args --settings 0 || true
 exit 0

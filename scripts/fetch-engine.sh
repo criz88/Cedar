@@ -15,7 +15,7 @@ downloads="$vendor/downloads"
 capi_name="msime-engine-capi-${MSIME_CAPI_VERSION}-macos-universal"
 data_name="msime-engine-data-quanpin-${MSIME_DATA_VERSION}"
 stamp="$vendor/.stamp"
-want_stamp="${MSIME_CAPI_VERSION}+${MSIME_DATA_VERSION}+languages"
+want_stamp="${MSIME_CAPI_VERSION}+${MSIME_DATA_VERSION}+languages+merged-wubi"
 
 if [[ -f "$stamp" && "$(cat "$stamp")" == "$want_stamp" && -d "$vendor/MSIMEEngine.xcframework" && -d "$vendor/data" ]]; then
   echo "Vendor is up to date ($want_stamp)"
@@ -51,8 +51,28 @@ tar -xzf "$downloads/${capi_name}.tar.gz" -C "$work"
 tar -xzf "$downloads/${data_name}.tar.gz" -C "$work"
 mv "$work/$capi_name" "$vendor/capi"
 mv "$work/$data_name" "$vendor/data"
-# 五笔 is merged into the dictionary generation; 注音 and 粤拼 are opened through language_dictionaries.
-cp "$downloads/msime-wubi.db" "$downloads/msime-zhuyin.db" "$downloads/msime-cantonese.db" "$vendor/data/"
+# Pre-merge 五笔 into msime-pinyin.db (with its reverse-lookup value indexes) so runtime
+# preparation skips the ~3 s SQLite rebuild. 注音 and 粤拼 are opened through language_dictionaries.
+python3 - "$vendor/data/msime-pinyin.db" "$downloads/msime-wubi.db" <<'PY'
+import sqlite3, sys
+pinyin_db, wubi_db = sys.argv[1], sys.argv[2]
+con = sqlite3.connect(pinyin_db)
+con.execute("PRAGMA synchronous = OFF")
+con.execute("PRAGMA journal_mode = MEMORY")
+con.execute("ATTACH DATABASE ? AS wubi", (wubi_db,))
+for table in ("wubi86", "wubi98"):
+    con.execute(f'CREATE TABLE {table} ("key" TEXT NOT NULL, "value" TEXT NOT NULL, "weight" INTEGER NOT NULL DEFAULT 0, UNIQUE("key", "value"))')
+    con.execute(f'INSERT INTO {table} SELECT "key", "value", "weight" FROM wubi.{table}')
+    con.execute(f'CREATE INDEX idx_{table}_key_weight ON {table}("key", "weight" DESC)')
+    con.execute(f'CREATE INDEX idx_{table}_value ON {table}("value")')
+con.execute("ANALYZE wubi86")
+con.execute("ANALYZE wubi98")
+con.commit()
+con.execute("DETACH DATABASE wubi")
+con.execute("VACUUM")
+con.close()
+PY
+cp "$downloads/msime-zhuyin.db" "$downloads/msime-cantonese.db" "$vendor/data/"
 mkdir -p "$vendor/data/licenses"
 cp "$downloads/msime-libchewing_data_LICENSE.txt" "$downloads/msime-rime_cantonese_LICENSE.txt" \
   "$downloads/msime-engine-dictionary-NOTICE.md" "$vendor/data/licenses/"

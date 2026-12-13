@@ -1,4 +1,7 @@
 import CMSIMEEngine
+#if canImport(Darwin)
+import Darwin
+#endif
 import Foundation
 
 /// Thin Swift wrapper over the msime-engine C ABI. Every string the C side lends us is copied
@@ -161,8 +164,17 @@ public final class Engine {
     /// match the sessions' `enabled_schemes`).
     private static let schemes = Scheme.allCases.reduce(UInt32(0)) { $0 | (1 << $1.rawValue) }
 
+    /// Prepares the runtime generation for `contentID` without opening a session.
+    public static func prepare(paths: Paths, contentID: String) throws {
+        let fm = FileManager.default
+        try fm.createDirectory(at: paths.userData, withIntermediateDirectories: true)
+        try fm.createDirectory(at: paths.cache, withIntermediateDirectories: true)
+        _ = try prepareRuntime(paths: paths, contentID: contentID)
+    }
+
     private static func prepareRuntime(paths: Paths, contentID: String) throws -> String {
-        try withPaths(paths) { cPaths in
+        seedGeneration(paths: paths, contentID: contentID)
+        return try withPaths(paths) { cPaths in
             var out: UnsafeMutablePointer<CChar>?
             let status = contentID.withCString {
                 msime_engine_prepare_runtime_for(&cPaths, $0, strlen($0), schemes, &out)
@@ -172,6 +184,73 @@ public final class Engine {
             return out.map { String(cString: $0) } ?? ""
         }
     }
+
+    /// Pre-stages a cold generation via APFS copy-on-write (`clonefile`) before handing off to
+    /// `msime_engine_prepare_runtime_for`, which validates the directory and replays `msime_user.db`.
+    /// Silently does nothing on non-APFS, cross-volume, split `msime-wubi.db`, or any error so the
+    /// engine's own byte-copy path handles it.
+    private static func seedGeneration(paths: Paths, contentID: String) {
+        #if canImport(Darwin)
+        guard (1...128).contains(contentID.count),
+              contentID.utf8.allSatisfy({
+                  ($0 >= 0x30 && $0 <= 0x39) || ($0 >= 0x41 && $0 <= 0x5A)
+                      || ($0 >= 0x61 && $0 <= 0x7A) || $0 == 0x2D || $0 == 0x5F
+              }) else { return }
+        let res = paths.resources.standardizedFileURL
+        let user = paths.userData.standardizedFileURL
+        let cache = paths.cache.standardizedFileURL
+        guard res.path.hasPrefix("/"), user.path.hasPrefix("/"), cache.path.hasPrefix("/"),
+              !pathsOverlap(res, user), !pathsOverlap(res, cache), !pathsOverlap(user, cache) else { return }
+
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: user.path),
+              !fm.fileExists(atPath: res.appendingPathComponent("msime-wubi.db").path) else { return }
+
+        let dictionaries = user.appendingPathComponent("dictionaries")
+        let generation = dictionaries.appendingPathComponent(contentID)
+        guard !fm.fileExists(atPath: generation.path) else { return }
+
+        let required = ["msime-pinyin.db", "msime-english.db"]
+        let optional = ["msime-bigram.bin", "msime-trigram.bin"]
+        guard required.allSatisfy({ isRegularFile(res.appendingPathComponent($0).path) }) else { return }
+        let files = required + optional.filter { isRegularFile(res.appendingPathComponent($0).path) }
+
+        do {
+            try fm.createDirectory(at: dictionaries, withIntermediateDirectories: true)
+            let stage = dictionaries.appendingPathComponent(".seed.\(getpid()).\(UUID().uuidString)")
+            try fm.createDirectory(at: stage, withIntermediateDirectories: false)
+            var published = false
+            defer { if !published { try? fm.removeItem(at: stage) } }
+
+            for file in files {
+                let src = res.appendingPathComponent(file).path
+                let dst = stage.appendingPathComponent(file).path
+                guard clonefile(src, dst, UInt32(CLONE_NOFOLLOW)) == 0, chmod(dst, 0o644) == 0 else { return }
+            }
+            let ready = stage.appendingPathComponent(".ready")
+            try Data("\(contentID)\n".utf8).write(to: ready, options: .atomic)
+            _ = chmod(ready.path, 0o644)
+            if rename(stage.path, generation.path) == 0 {
+                published = true
+            }
+        } catch {
+            return
+        }
+        #endif
+    }
+
+    #if canImport(Darwin)
+    private static func isRegularFile(_ path: String) -> Bool {
+        var st = stat()
+        return lstat(path, &st) == 0 && (st.st_mode & S_IFMT) == S_IFREG
+    }
+
+    private static func pathsOverlap(_ a: URL, _ b: URL) -> Bool {
+        let pa = a.path.hasSuffix("/") ? a.path : a.path + "/"
+        let pb = b.path.hasSuffix("/") ? b.path : b.path + "/"
+        return pa.hasPrefix(pb) || pb.hasPrefix(pa)
+    }
+    #endif
 
     private static func withPaths<T>(_ paths: Paths, dictionaries: String = "", _ body: (inout msime_engine_paths) throws -> T) throws -> T {
         try paths.resources.path.withCString { res in

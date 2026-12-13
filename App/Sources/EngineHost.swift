@@ -102,6 +102,10 @@ final class EngineHost {
         if session == nil { rebuild() }
     }
 
+    func prepare() throws {
+        try Engine.prepare(paths: paths, contentID: contentID)
+    }
+
     func shutdown() {
         session = nil
     }

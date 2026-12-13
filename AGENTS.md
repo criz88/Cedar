@@ -44,8 +44,11 @@ prepared for all five schemes and `switch_scheme`s (≈1 ms) when IMK reports th
 `setValue(_:forTag: kTextServiceInputModePropertyTag)`.
 
 - 五笔 / 注音 / 粤拼 data come from the matching msime-dictionary release (pinned in `engine.env`,
-  licenses in `Vendor/data/licenses`). 五笔 is merged into the generation (first prepare ≈3 s);
-  注音 and 粤拼 are read through `language_dictionaries`.
+  licenses in `Vendor/data/licenses`). 五笔 is pre-merged into `msime-pinyin.db` by
+  `fetch-engine.sh`, and `Engine.prepareRuntime` seeds new generations via APFS `clonefile(2)`
+  before `msime_engine_prepare_runtime_for` validates and replays `msime_user.db` (cold prepare
+  ≈5–20 ms; installers also run `Yuanpin --prepare`); 注音 and 粤拼 are read through
+  `language_dictionaries`.
 - 注音 follows Apple's 繁體注音 guide (`InputSession.handleZhuyin`): standard keyboard (digits and
   `,./;-` are bopomofo, also from idle); text converts as you type; Space after a complete syllable
   opens the candidates (before one it is the first tone), Space again moves down a row; Return
