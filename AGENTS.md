@@ -37,7 +37,8 @@ system Pinyin input method, while using the 水杉 (msime) engine for better con
 
 Two input modes in `Info.plist` (`….Hans`, `….Hant`); users add and remove them only in System
 Settings › Keyboard › Input Sources, as with Apple's input methods (Settings does not duplicate
-that). The engine only writes
+that). The installer (`scripts/make-pkg.sh`, `scripts/pkg/`) runs `Yuanpin --register` and never
+enables a source; Settings › General shows a pointer to System Settings until one is added. The engine only writes
 Simplified, so in the Traditional mode `InputSession` converts what it shows and commits with
 `ChineseConverter` (OpenCC 1.4.2 dictionaries in `App/Resources/OpenCC`, OpenCC's conversion
 chains: s2t, s2tw, s2twp, s2hk) and feeds the sentence model a Simplified context. Picks commit
@@ -113,7 +114,8 @@ kaomoji sources as unrecorded. With `expressive.emoji_candidates` the engine mix
 scripts/fetch-engine.sh          # once, and after bumping engine.env
 swift test                       # core tests against the real engine + data
 swift run yuanpin-probe nihao "<space>" "<punct:,>"   # inspect engine behaviour
-scripts/install.sh               # Release build → ~/Library/Input Methods, register + enable
+scripts/install.sh               # Release build → ~/Library/Input Methods, register + enable (dev only)
+scripts/make-pkg.sh              # user installer: home-folder install, registers but never enables
 swift scripts/input-source.swift status
 xcodegen generate && xcodebuild -project Yuanpin.xcodeproj -scheme Yuanpin build   # app only
 build/DerivedData/Build/Products/Debug/Yuanpin.app/Contents/MacOS/Yuanpin --settings [section] -AppleLanguages '(zh-Hant)'

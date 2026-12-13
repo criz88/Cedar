@@ -1,3 +1,5 @@
+import AppKit
+import Carbon
 import SwiftUI
 import YuanpinCore
 
@@ -37,9 +39,21 @@ final class SettingsModel: ObservableObject {
 
 struct GeneralPane: View {
     @EnvironmentObject var model: SettingsModel
+    @State private var isAdded = InputSources.anyEnabled()
 
     var body: some View {
         Form {
+            if !isAdded {
+                // Shown until the user adds Yuanpin in System Settings, where input sources live.
+                Section {
+                    LabeledContent {
+                        Button("Open Keyboard Settings…") { InputSources.openSystemSettings() }
+                    } label: {
+                        Text("Yuanpin is not an input source yet")
+                        Text("In System Settings › Keyboard › Input Sources, click Edit, then + and add Yuanpin under Simplified or Traditional Chinese.")
+                    }
+                }
+            }
             Section {
                 Picker("Input method", selection: model.binding(\.layout)) {
                     ForEach(Preferences.Layout.allCases, id: \.self) { Text($0.title).tag($0) }
@@ -71,6 +85,9 @@ struct GeneralPane: View {
             }
         }
         .formStyle(.grouped)
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            isAdded = InputSources.anyEnabled()
+        }
     }
 }
 
@@ -301,3 +318,22 @@ extension Preferences.Autocorrect {
     }
 }
 
+
+/// Whether the user has added a Yuanpin input source; adding them is System Settings' job.
+enum InputSources {
+    static func anyEnabled() -> Bool {
+        let filter = [kTISPropertyBundleID as String: Bundle.main.bundleIdentifier ?? ""] as CFDictionary
+        let sources = TISCreateInputSourceList(filter, false)?.takeRetainedValue() as? [TISInputSource] ?? []
+        return sources.contains { source in
+            let id = TISGetInputSourceProperty(source, kTISPropertyInputSourceID)
+                .map { Unmanaged<CFString>.fromOpaque($0).takeUnretainedValue() as String }
+            return id == EngineHost.simplifiedModeID || id == EngineHost.traditionalModeID
+        }
+    }
+
+    static func openSystemSettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+}

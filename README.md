@@ -28,9 +28,19 @@ scripts/install.sh
 ```
 
 This fetches the pinned engine and dictionary, builds a Release app, installs it to
-`~/Library/Input Methods/Yuanpin.app`, and enables the input source. Then pick **原拼** in the input
-menu (System Settings → Keyboard → Text Input → Edit… if it is not listed; log out and in once after
-the very first install if it does not appear).
+`~/Library/Input Methods/Yuanpin.app`, and enables the Simplified input source (a development
+shortcut).
+
+To build the installer for users:
+
+```sh
+scripts/make-pkg.sh        # → build/Yuanpin-<version>.pkg (unsigned)
+```
+
+The package installs into the user's home folder without an administrator password and only
+registers the input sources. Like Apple's input methods, users then add **原拼** under Simplified or
+Traditional Chinese in System Settings → Keyboard → Input Sources; the installer's last page and
+Yuanpin Settings say how. Log out and in once if it is not listed after the very first install.
 
 ## License
 

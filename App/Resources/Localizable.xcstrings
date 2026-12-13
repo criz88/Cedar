@@ -661,6 +661,28 @@
         }
       }
     },
+    "In System Settings › Keyboard › Input Sources, click Edit, then + and add Yuanpin under Simplified or Traditional Chinese.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在“系统设置”›“键盘”›“输入法”中点按“编辑”，再点按 ＋，在简体中文或繁体中文下添加原拼。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在「系統設定」›「鍵盤」›「輸入方式」中按一下「編輯」，再按一下 ＋，在繁體中文或簡體中文下加入原拼。"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在「系統設定」›「鍵盤」›「輸入方式」中按一下「編輯」，再按一下 ＋，在繁體中文或簡體中文下加入原拼。"
+          }
+        }
+      }
+    },
     "Input method": {
       "localizations": {
         "zh-Hans": {
@@ -965,6 +987,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "尚未有詞語"
+          }
+        }
+      }
+    },
+    "Open Keyboard Settings…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开键盘设置…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打開鍵盤設定…"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打開鍵盤設定…"
           }
         }
       }
@@ -2153,6 +2197,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "原拼是自由軟件，採用 GNU 通用公共許可證第 3 版。許可證全文位於應用程式套件的 Contents/Resources/Licenses。"
+          }
+        }
+      }
+    },
+    "Yuanpin is not an input source yet": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有添加原拼输入法"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未加入原拼輸入法"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未加入原拼輸入法"
           }
         }
       }

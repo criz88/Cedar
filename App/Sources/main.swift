@@ -1,4 +1,5 @@
 import AppKit
+import Carbon
 import InputMethodKit
 
 let connectionName = Bundle.main.object(forInfoDictionaryKey: "InputMethodConnectionName") as! String
@@ -6,6 +7,14 @@ let connectionName = Bundle.main.object(forInfoDictionaryKey: "InputMethodConnec
 if CommandLine.arguments.contains("--version") {
     print(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") ?? "")
     exit(0)
+}
+
+// `Yuanpin --register` makes the input sources known to macOS (the installer runs it). It does not
+// enable them: like Apple's input methods, users add Simplified or Traditional in System Settings.
+if CommandLine.arguments.contains("--register") {
+    let status = TISRegisterInputSource(Bundle.main.bundleURL as CFURL)
+    print(status == noErr ? "registered" : "register failed: \(status)")
+    exit(status == noErr ? 0 : 1)
 }
 
 if CommandLine.arguments.contains("--candidate-smoke") {
