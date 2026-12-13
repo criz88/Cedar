@@ -1,10 +1,20 @@
 #!/usr/bin/env swift
-// Register / enable / select / inspect the Cedar input source through Text Input Sources.
-// Usage: swift scripts/input-source.swift (register <app>|enable|disable|select|status)
+// Register / enable / disable / select / inspect Cedar input sources through Text Input Sources.
+// Usage: swift scripts/input-source.swift [--dev | --bundle-id <id>] (register <app>|enable|disable|select|status)
 import Carbon
 import Foundation
 
-let bundleID = "app.cedar.inputmethod.Cedar"
+var args = Array(CommandLine.arguments.dropFirst())
+var bundleID = "app.cedar.inputmethod.Cedar"
+
+if args.first == "--dev" {
+    bundleID = "app.cedar.inputmethod.Cedar.dev"
+    args.removeFirst()
+} else if args.first == "--bundle-id", args.count >= 2 {
+    bundleID = args[1]
+    args.removeFirst(2)
+}
+
 let modeID = bundleID + ".Hans"
 
 func sources() -> [TISInputSource] {
@@ -21,7 +31,6 @@ func mode() -> TISInputSource? {
     sources().first { property($0, kTISPropertyInputSourceID) as? String == modeID }
 }
 
-let args = CommandLine.arguments.dropFirst()
 switch args.first {
 case "register":
     guard let path = args.dropFirst().first else { fatalError("register needs the app path") }
@@ -31,8 +40,10 @@ case "enable":
     guard let source = mode() else { print("not registered (log out and in once after the first install)"); exit(1) }
     print("enable:", TISEnableInputSource(source) == noErr ? "ok" : "failed")
 case "disable":
-    guard let source = mode() else { exit(0) }
-    print("disable:", TISDisableInputSource(source) == noErr ? "ok" : "failed")
+    for source in sources() {
+        _ = TISDisableInputSource(source)
+    }
+    print("disable: ok")
 case "select":
     guard let source = mode() else { print("not registered"); exit(1) }
     print("select:", TISSelectInputSource(source) == noErr ? "ok" : "failed")

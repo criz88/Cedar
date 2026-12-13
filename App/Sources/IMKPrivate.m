@@ -62,6 +62,16 @@ id YPMakeGroupedCandidateListDictionary(NSArray<NSString *> *titles, NSArray<NSA
     return [dictionaryClass listDictionaryWithKeys:titles array:lists];
 }
 
+static os_log_t YPLog(void) {
+    static os_log_t logger;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        const char *subsystem = NSBundle.mainBundle.bundleIdentifier.UTF8String ?: "app.cedar.inputmethod.Cedar";
+        logger = os_log_create(subsystem, "ime");
+    });
+    return logger;
+}
+
 void YPInstallTopAnchoredPanelResize(void) {
     static dispatch_once_t once;
     dispatch_once(&once, ^{
@@ -69,7 +79,7 @@ void YPInstallTopAnchoredPanelResize(void) {
         SEL selector = NSSelectorFromString(@"setWindowFrame:animation:completionHandler:");
         Method method = panel ? class_getInstanceMethod(panel, selector) : NULL;
         if (!method || strcmp(method_getTypeEncoding(method), "v60@0:8{CGRect={CGPoint=dd}{CGSize=dd}}16B48@?52") != 0) {
-            os_log_fault(os_log_create("app.cedar.inputmethod.Cedar", "ime"), "IMKUIPanel resize hook unavailable");
+            os_log_fault(YPLog(), "IMKUIPanel resize hook unavailable");
             return;
         }
         typedef void (*Original)(NSWindow *, SEL, NSRect, BOOL, void (^)(void));
@@ -103,7 +113,7 @@ BOOL YPCatch(NS_NOESCAPE void (^block)(void)) {
         block();
         return YES;
     } @catch (NSException *exception) {
-        os_log_error(os_log_create("app.cedar.inputmethod.Cedar", "ime"),
+        os_log_error(YPLog(),
                      "IMKCandidates raised %{public}@: %{public}@", exception.name, exception.reason);
         return NO;
     }

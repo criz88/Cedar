@@ -600,6 +600,8 @@ struct InputSessionTests {
     @Test func modesMapToSchemesAndScripts() {
         #expect(InputMode(id: "app.cedar.inputmethod.Cedar.Hans") == .pinyinSimplified)
         #expect(InputMode(id: "app.cedar.inputmethod.Cedar.Shuangpin.Hant") == .shuangpinTraditional)
+        #expect(InputMode(id: "app.cedar.inputmethod.Cedar.dev.Hans", bundleID: "app.cedar.inputmethod.Cedar.dev") == .pinyinSimplified)
+        #expect(InputMode(id: "app.cedar.inputmethod.Cedar.dev.Hans") == nil)
         #expect(InputMode(id: "com.apple.keylayout.ABC") == nil)
         #expect(InputMode.wubi.scheme == .wubi && !InputMode.wubi.needsConversion)
         #expect(InputMode.jyutping.writesTraditional && !InputMode.jyutping.needsConversion)

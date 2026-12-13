@@ -406,7 +406,7 @@ enum InputSources {
         return sources.contains { source in
             let id = TISGetInputSourceProperty(source, kTISPropertyInputSourceID)
                 .map { Unmanaged<CFString>.fromOpaque($0).takeUnretainedValue() as String }
-            return id.flatMap(InputMode.init(id:)) != nil
+            return id.flatMap { InputMode(id: $0, bundleID: EngineHost.bundleID) } != nil
         }
     }
 

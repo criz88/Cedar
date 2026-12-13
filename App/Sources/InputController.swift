@@ -74,7 +74,8 @@ final class ClientHandler: CandidateWindowDelegate {
         EngineHost.shared.start()
         if let source = TISCopyCurrentKeyboardInputSource()?.takeRetainedValue(),
            let id = TISGetInputSourceProperty(source, kTISPropertyInputSourceID),
-           let mode = InputMode(id: Unmanaged<CFString>.fromOpaque(id).takeUnretainedValue() as String) {
+           let mode = InputMode(id: Unmanaged<CFString>.fromOpaque(id).takeUnretainedValue() as String,
+                                bundleID: EngineHost.bundleID) {
             EngineHost.shared.mode = mode
         }
         session?.resetContext()
@@ -82,7 +83,7 @@ final class ClientHandler: CandidateWindowDelegate {
     }
 
     func select(mode id: String, client: (any IMKTextInput)?) {
-        guard let mode = InputMode(id: id), mode != EngineHost.shared.mode else { return }
+        guard let mode = InputMode(id: id, bundleID: EngineHost.bundleID), mode != EngineHost.shared.mode else { return }
         commitRaw(to: client)
         window?.hide()
         EngineHost.shared.mode = mode

@@ -13,8 +13,8 @@ public enum InputMode: String, CaseIterable, Sendable {
 
     public static let bundleID = "app.cedar.inputmethod.Cedar"
 
-    public init?(id: String) {
-        guard id.hasPrefix(Self.bundleID + "."), let mode = InputMode(rawValue: String(id.dropFirst(Self.bundleID.count + 1))) else { return nil }
+    public init?(id: String, bundleID: String = InputMode.bundleID) {
+        guard id.hasPrefix(bundleID + "."), let mode = InputMode(rawValue: String(id.dropFirst(bundleID.count + 1))) else { return nil }
         self = mode
     }
 

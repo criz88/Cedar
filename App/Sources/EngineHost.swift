@@ -2,10 +2,10 @@ import AppKit
 import OSLog
 import CedarCore
 
-let log = Logger(subsystem: "app.cedar.inputmethod.Cedar", category: "ime")
+let log = Logger(subsystem: EngineHost.bundleID, category: "ime")
 
 extension Notification.Name {
-    static let preferencesDidChange = Notification.Name("app.cedar.preferencesDidChange")
+    static let preferencesDidChange = Notification.Name("\(EngineHost.bundleID).preferencesDidChange")
 }
 
 /// Owns the persisted preferences and, in the input method process, the engine session shared
@@ -16,19 +16,21 @@ extension Notification.Name {
 /// preference changes are announced both ways, and a dictionary edit that finds the data busy
 /// asks the input method to release its sessions for the moment.
 final class EngineHost {
+    static let bundleID = Bundle.main.bundleIdentifier ?? InputMode.bundleID
+    static let isDev = bundleID != InputMode.bundleID
     static let shared = EngineHost()
 
     private enum Signal: String, CaseIterable {
         /// Preferences were saved by the other process.
-        case preferences = "app.cedar.preferences"
+        case preferences
         /// Settings needs the dictionary to itself; the input method closes its sessions…
-        case release = "app.cedar.release"
+        case release
         /// …and says so.
-        case released = "app.cedar.released"
+        case released
         /// The dictionary changed or is free again: reopen sessions (and reload quick phrases).
-        case reload = "app.cedar.reload"
+        case reload
 
-        var name: Notification.Name { Notification.Name(rawValue) }
+        var name: Notification.Name { Notification.Name("\(EngineHost.bundleID).\(rawValue)") }
     }
 
     private static let preferencesKey = "preferences"
@@ -80,8 +82,9 @@ final class EngineHost {
             .trimmingCharacters(in: .whitespacesAndNewlines) ?? "default"
         paths = Engine.Paths(
             resources: dictionary,
-            userData: fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Cedar"),
-            cache: fm.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("app.cedar.inputmethod.Cedar")
+            userData: fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+                .appendingPathComponent(Self.isDev ? "Cedar-Dev" : "Cedar"),
+            cache: fm.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent(Self.bundleID)
         )
         for signal in Signal.allCases {
             DistributedNotificationCenter.default().addObserver(forName: signal.name, object: nil, queue: .main) { [weak self] note in
@@ -209,7 +212,7 @@ final class EngineHost {
 
 /// Opens Settings as its own process (`--settings`), or brings an open one forward.
 enum SettingsLauncher {
-    static let showNotification = Notification.Name("app.cedar.showSettings")
+    static let showNotification = Notification.Name("\(EngineHost.bundleID).showSettings")
 
     static func open() {
         let me = ProcessInfo.processInfo.processIdentifier

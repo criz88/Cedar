@@ -131,13 +131,14 @@ kaomoji sources as unrecorded. With `expressive.emoji_candidates` the engine mix
 scripts/fetch-engine.sh          # once, and after bumping engine.env
 swift test                       # core tests against the real engine + data
 swift run cedar-probe nihao "<space>" "<punct:,>"   # inspect engine behaviour
-scripts/install.sh               # Release build → ~/Library/Input Methods, register + enable (dev only)
+scripts/install.sh               # Debug build (CedarDev.app, isolated .dev ID/data) → ~/Library/Input Methods
+scripts/install.sh Release       # Release build (Cedar.app) → ~/Library/Input Methods
 scripts/make-pkg.sh              # user installer: home-folder install, registers but never enables
-swift scripts/input-source.swift status
+swift scripts/input-source.swift [--dev] status
 xcodegen generate && xcodebuild -project Cedar.xcodeproj -scheme Cedar build   # app only
-build/DerivedData/Build/Products/Debug/Cedar.app/Contents/MacOS/Cedar --settings [section] -AppleLanguages '(zh-Hant)'
+build/DerivedData/Build/Products/Debug/CedarDev.app/Contents/MacOS/CedarDev --settings [section] -AppleLanguages '(zh-Hant)'
                                  # settings window alone, optionally in another language
-build/DerivedData/Build/Products/Debug/Cedar.app/Contents/MacOS/Cedar --candidate-smoke
+build/DerivedData/Build/Products/Debug/CedarDev.app/Contents/MacOS/CedarDev --candidate-smoke
                                  # drive the system candidate window on this macOS; exits 1 on regressions
 ```
 

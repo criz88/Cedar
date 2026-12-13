@@ -69,6 +69,7 @@ final class UpdateManager: NSObject, ObservableObject, URLSessionDownloadDelegat
 
     /// Starts periodic background checks (at most once every 24h) in the IMK process when enabled.
     func startBackgroundChecks() {
+        guard !EngineHost.isDev else { return }
         backgroundTimer?.invalidate()
         DispatchQueue.main.asyncAfter(deadline: .now() + 15) { [weak self] in
             self?.checkAutomaticallyIfDue()
