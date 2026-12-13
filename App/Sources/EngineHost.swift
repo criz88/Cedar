@@ -43,6 +43,16 @@ final class EngineHost {
 
     let paths: Engine.Paths
     let contentID: String
+    private lazy var converter = Bundle.main.resourceURL.map { ChineseConverter(directory: $0.appendingPathComponent("OpenCC")) }
+
+    static let simplifiedModeID = "app.yuanpin.inputmethod.Yuanpin.Hans"
+    static let traditionalModeID = "app.yuanpin.inputmethod.Yuanpin.Hant"
+
+    /// The input mode the user picked in the input menu; Traditional converts what is shown and
+    /// committed. The session is shared, so this is too (only one input source is active anyway).
+    var isTraditionalMode = false {
+        didSet { applyMode() }
+    }
     /// True in the input method process once IMK activates it; Settings never opens sessions.
     private var servesInput = false
     private var applyingRemoteChange = false
@@ -60,6 +70,7 @@ final class EngineHost {
                 post(.preferences)
             }
             if servesInput { rebuild() }
+            applyMode()
             NotificationCenter.default.post(name: .preferencesDidChange, object: self)
         }
     }
@@ -172,11 +183,17 @@ final class EngineHost {
             session.tables = tables
             session.chaizi = try? ChaiziLookup(paths: paths, contentID: contentID)
             session.quickPhrases = quickPhrases()
+            session.converter = converter
             self.session = session
+            applyMode()
             log.info("engine \(Engine.version, privacy: .public) ready in \(Date().timeIntervalSince(start), privacy: .public)s")
         } catch {
             log.error("engine failed to start: \(String(describing: error), privacy: .public)")
         }
+    }
+
+    private func applyMode() {
+        session?.traditional = isTraditionalMode ? preferences.traditionalVariant : nil
     }
 
     private func quickPhrases() -> [String: [String]] {

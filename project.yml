@@ -22,11 +22,14 @@ targets:
       - path: App/Sources
       - path: App/Resources
         buildPhase: resources
-        excludes: ["Tables", "Engine", "Icons"]
+        excludes: ["Tables", "Engine", "Icons", "OpenCC"]
       - path: App/Resources/Tables
         type: folder
         buildPhase: resources
       - path: App/Resources/Icons
+        type: folder
+        buildPhase: resources
+      - path: App/Resources/OpenCC
         type: folder
         buildPhase: resources
     dependencies:
@@ -67,4 +70,4 @@ targets:
           # Our emoji database (scripts/make-tables.py) sits next to the engine's data.
           cp "${SRCROOT}/App/Resources/Engine/msime-others.db" "$dest/"
           mkdir -p "${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/Licenses"
-          rsync -a "${SRCROOT}/Vendor/capi/LICENSE" "${SRCROOT}/Vendor/capi/THIRD_PARTY_NOTICES.txt" "${SRCROOT}/Vendor/capi/licenses" "${SRCROOT}/App/Resources/Icons/LICENSE-hugeicons.md" "${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/Licenses/"
+          rsync -a "${SRCROOT}/Vendor/capi/LICENSE" "${SRCROOT}/Vendor/capi/THIRD_PARTY_NOTICES.txt" "${SRCROOT}/Vendor/capi/licenses" "${SRCROOT}/App/Resources/Icons/LICENSE-hugeicons.md" "${SRCROOT}/App/Resources/OpenCC/LICENSE-OpenCC.txt" "${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/Licenses/"

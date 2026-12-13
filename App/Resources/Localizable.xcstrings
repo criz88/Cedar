@@ -617,6 +617,28 @@
         }
       }
     },
+    "Hong Kong": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "香港"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "香港"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "香港"
+          }
+        }
+      }
+    },
     "Input method": {
       "localizations": {
         "zh-Hans": {
@@ -635,6 +657,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "輸入方式"
+          }
+        }
+      }
+    },
+    "Input sources": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入法"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輸入法"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輸入法"
           }
         }
       }
@@ -1629,6 +1673,28 @@
         }
       }
     },
+    "Standard (OpenCC)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标准（OpenCC）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "標準（OpenCC）"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "標準（OpenCC）"
+          }
+        }
+      }
+    },
     "Swapped letters": {
       "localizations": {
         "zh-Hans": {
@@ -1669,6 +1735,94 @@
           "stringUnit": {
             "state": "translated",
             "value": "符號"
+          }
+        }
+      }
+    },
+    "Taiwan": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "台湾"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "臺灣"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "台灣"
+          }
+        }
+      }
+    },
+    "Taiwan, with local vocabulary": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "台湾（含当地用语）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "臺灣（含在地用語）"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "台灣（含當地用語）"
+          }
+        }
+      }
+    },
+    "The same as adding them in System Settings › Keyboard › Input Sources. Traditional converts what you type with OpenCC.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "与在“系统设置”›“键盘”›“输入法”中添加相同。繁体由 OpenCC 转换。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "與在「系統設定」›「鍵盤」›「輸入方式」中加入相同。繁體由 OpenCC 轉換。"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "與在「系統設定」›「鍵盤」›「輸入方式」中加入相同。繁體由 OpenCC 轉換。"
+          }
+        }
+      }
+    },
+    "Traditional Chinese": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "繁体字形"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "繁體字形"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "繁體字形"
           }
         }
       }

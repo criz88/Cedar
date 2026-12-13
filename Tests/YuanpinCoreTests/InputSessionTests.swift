@@ -27,8 +27,13 @@ struct InputSessionTests {
         let session = InputSession(engine: engine, preferences: prefs)
         session.tables = try SortingTables(directory: root.appendingPathComponent("App/Resources/Tables"))
         session.chaizi = try ChaiziLookup(paths: paths, contentID: "tests")
+        session.converter = converter
         return session
     }
+
+    static let converter = ChineseConverter(directory: URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("App/Resources/OpenCC"))
 
     /// The vendored data plus our generated emoji database, as the app bundles them. Copies, not
     /// symlinks: the engine refuses resource paths that resolve elsewhere. APFS clones them.
@@ -464,6 +469,41 @@ struct InputSessionTests {
         #expect(frequency?["mode"] as? String == "linear")
         #expect(frequency?["trigger_count"] as? Int == 3)
         #expect(frequency?["linear_step"] as? Int == 10, "clamped to the engine's range")
+    }
+
+    @Test func traditionalModeShowsAndCommitsTraditional() {
+        session.traditional = .taiwan
+        type("toufa")
+        #expect(words.first == "頭髮", "phrase-level: 发 in 头发 is 髮, not 發")
+        #expect(session.handle(.space).commit == "頭髮")
+        type("fazhan")
+        #expect(words.first == "發展")
+        _ = session.handle(.escape)
+        session.traditional = nil
+        type("toufa")
+        #expect(words.first == "头发")
+    }
+
+    @Test func traditionalVariantsDiffer() {
+        let c = Self.converter
+        #expect(c.traditional("软件", .standard) == "軟件")
+        #expect(c.traditional("软件", .taiwanPhrases) == "軟體")
+        #expect(c.traditional("线", .taiwan) == "線")
+        #expect(c.traditional("着", .hongKong) == "着")
+        #expect(c.traditional("着", .taiwan) == "著")
+        #expect(c.traditional("👋 ✓ hello", .taiwan) == "👋 ✓ hello")
+        #expect(c.simplified("頭髮") == "头发")
+    }
+
+    @Test func traditionalPicksMidInputConvertOnce() {
+        session.traditional = .taiwan
+        type("nihaoshijie")
+        _ = session.select(index: session.candidates!.words.firstIndex(of: "你好")!)
+        #expect(session.composition?.text.hasPrefix("你好") == true)
+        #expect(session.handle(.space).commit == "你好世界")
+        type("woaibeijing")
+        _ = session.select(index: session.candidates!.words.firstIndex(of: "我愛")!)
+        #expect(session.composition?.text.hasPrefix("我愛") == true)
     }
 
     @Test func caretMapsThroughSeparators() {

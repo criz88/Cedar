@@ -30,7 +30,13 @@ final class CandidateWindow: NSObject, YPCandidatesDelegate {
         return instance
     }
 
-    private static let sortingModes = SortingMode.allCases.map(\.rawValue)
+    /// The sorting bar's labels, in the script of the active input mode (as the system's Simplified
+    /// and Traditional Pinyin label it). Labels are also how IMK names the selected mode.
+    private static let traditionalLabels: [SortingMode: String] = [
+        .frequency: "詞頻", .radical: "部首", .stroke: "筆畫", .emoji: "表情", .chaizi: "拆字",
+    ]
+    private var traditional = false
+    private func label(_ mode: SortingMode) -> String { traditional ? Self.traditionalLabels[mode] ?? mode.rawValue : mode.rawValue }
 
     weak var delegate: CandidateWindowDelegate?
 
@@ -43,15 +49,24 @@ final class CandidateWindow: NSObject, YPCandidatesDelegate {
         super.init()
         YPCatch {
             candidates.setDelegate(self)
-            candidates.setSortingModes(Self.sortingModes)
+            candidates.setSortingModes(SortingMode.allCases.map(label))
         }
+        applyFontSize()
+    }
+
+    /// Switches labels and font to the Traditional (or back to the Simplified) input mode.
+    func setTraditional(_ traditional: Bool) {
+        guard traditional != self.traditional else { return }
+        self.traditional = traditional
+        YPCatch { candidates.setSortingModes(SortingMode.allCases.map(label)) }
         applyFontSize()
     }
 
     /// As -[CIMBaseEngine updateCandidateController:]: the size, and the Chinese UI system font.
     private func applyFontSize() {
         let size = CGFloat(EngineHost.shared.preferences.candidateFontSize)
-        let font = CTFontCreateUIFontForLanguage(.system, size, "zh-Hans" as CFString) as NSFont? ?? .systemFont(ofSize: size)
+        let language = (traditional ? "zh-Hant" : "zh-Hans") as CFString
+        let font = CTFontCreateUIFontForLanguage(.system, size, language) as NSFont? ?? .systemFont(ofSize: size)
         YPCatch {
             candidates.setFontSize(Double(size))
             candidates.setTitleAttributes([.font: font])
@@ -82,7 +97,7 @@ final class CandidateWindow: NSObject, YPCandidatesDelegate {
             if let client { candidates.setWindowLevel(UInt64(max(0, client.windowLevel()))) }
             candidates.setInlineText(NSAttributedString(string: inlineText))
             candidates.setCandidateListDictionary(dictionary)
-            candidates.setSelectedSortingMode(list.mode.rawValue, userInitiated: false)
+            candidates.setSelectedSortingMode(label(list.mode), userInitiated: false)
             candidates.show(kIMKLocateCandidatesBelowHint)
         }
         if !shown { hide() }
@@ -131,7 +146,7 @@ final class CandidateWindow: NSObject, YPCandidatesDelegate {
 
     func firstVisibleLine(forCandidateController controller: Any) -> UInt { 0 }
     func didSelectSortingMode(_ mode: String, candidateController controller: Any) {
-        if let mode = SortingMode(rawValue: mode) { delegate?.candidateWindow(didSelectSortingMode: mode) }
+        if let mode = SortingMode.allCases.first(where: { label($0) == mode }) { delegate?.candidateWindow(didSelectSortingMode: mode) }
     }
     func didFinishInteracting(_ sender: Any) {}
     func didHideCandidates(_ controller: Any) {}

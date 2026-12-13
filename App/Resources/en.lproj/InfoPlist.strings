@@ -2,3 +2,4 @@ CFBundleDisplayName = "Yuanpin";
 CFBundleName = "Yuanpin";
 "app.yuanpin.inputmethod.Yuanpin" = "Yuanpin";
 "app.yuanpin.inputmethod.Yuanpin.Hans" = "Yuanpin – Simplified";
+"app.yuanpin.inputmethod.Yuanpin.Hant" = "Yuanpin – Traditional";

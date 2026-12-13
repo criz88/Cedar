@@ -1,13 +1,14 @@
 #!/usr/bin/env swift
-// Renders the template menu-bar icon (App/Resources/MenuIcon.pdf): a rounded square with the
-// glyph knocked out, in the style of the system's Chinese input source icons.
-// Usage: swift scripts/make-icon.swift [glyph]
+// Renders a template menu-bar icon: a rounded square with the glyph knocked out, in the style of
+// the system's Chinese input source icons.
+// Usage: swift scripts/make-icon.swift [glyph] [file]   (defaults: 原 MenuIcon.pdf; 繁 MenuIconHant.pdf)
 import AppKit
 
 let glyph = CommandLine.arguments.dropFirst().first ?? "原"
 let size = NSSize(width: 16, height: 16)
+let file = CommandLine.arguments.dropFirst(2).first ?? "MenuIcon.pdf"
 let out = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-    .appendingPathComponent("App/Resources/MenuIcon.pdf")
+    .appendingPathComponent("App/Resources/\(file)")
 
 var box = CGRect(origin: .zero, size: size)
 let data = NSMutableData()

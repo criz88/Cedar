@@ -110,6 +110,15 @@ public final class InputSession {
     public var chaizi: ChaiziLookup?
     /// The user's quick phrases (`dz` → an address), offered first when the input is exactly a key.
     public var quickPhrases: [String: [String]] = [:]
+    /// OpenCC data for the Traditional input mode.
+    public var converter: ChineseConverter?
+    /// Set while the Traditional input mode is active: what is shown and committed is converted.
+    public var traditional: TraditionalVariant? {
+        didSet {
+            guard traditional != oldValue else { return }
+            listID += 1
+        }
+    }
 
     /// The expanded window's ranking mode. Picking another mode replaces the list; typing on resets it.
     public var sortingMode: SortingMode = .frequency {
@@ -137,20 +146,44 @@ public final class InputSession {
     public var composition: Composition? {
         guard !state.editingText.isEmpty else { return nil }
         if isCorrecting {
+            // Converted piece by piece so the focus still covers the same characters.
             let scalars = Array(state.conversion.unicodeScalars)
-            func utf16(_ n: Int) -> Int { scalars.prefix(min(n, scalars.count)).reduce(0) { $0 + $1.utf16.count } }
-            let base = pickedPrefix.utf16.count
-            let focus = (base + utf16(state.conversionFocus.lowerBound))..<(base + utf16(state.conversionFocus.upperBound))
-            return Composition(text: pickedPrefix + state.conversion, caret: focus.lowerBound, focus: focus)
+            func piece(_ part: ArraySlice<Unicode.Scalar>) -> String { String(String.UnicodeScalarView(part)) }
+            let focus = state.conversionFocus.clamped(to: 0..<scalars.count)
+            let before = display(pickedPrefix + piece(scalars[..<focus.lowerBound]))
+            let focused = display(piece(scalars[focus]))
+            let after = display(piece(scalars[focus.upperBound...]))
+            let start = before.utf16.count
+            return Composition(text: before + focused + after, caret: start, focus: start..<(start + focused.utf16.count))
         }
-        let display = state.preedit.isEmpty ? state.editingText : state.preedit
-        let text = display.replacingOccurrences(of: "'", with: " ")
-        let caret = Self.caretInPreedit(editing: state.editingText, preedit: display, caretByte: state.caretByte)
-        return Composition(text: pickedPrefix + text, caret: pickedPrefix.utf16.count + caret)
+        let spelled = state.preedit.isEmpty ? state.editingText : state.preedit
+        let text = spelled.replacingOccurrences(of: "'", with: " ")
+        let caret = Self.caretInPreedit(editing: state.editingText, preedit: spelled, caretByte: state.caretByte)
+        let prefix = display(pickedPrefix)
+        return Composition(text: prefix + text, caret: prefix.utf16.count + caret)
     }
 
-    /// The full candidate list for the current composition, or nil when there is nothing to show.
+    /// Text as the active input mode writes it: Simplified as the engine gives it, or converted.
+    private func display(_ text: String) -> String {
+        guard let traditional, let converter else { return text }
+        return converter.traditional(text, traditional)
+    }
+
+    /// The full candidate list for the current composition, as shown, or nil when there is nothing to show.
     public var candidates: CandidateList? {
+        guard let list = rawCandidates else { return nil }
+        if let cachedDisplayList, cachedDisplayList.id == list.id { return cachedDisplayList }
+        let shown = traditional == nil ? list : CandidateList(id: list.id, mode: list.mode, groups: list.groups.map { group in
+            CandidateGroup(title: group.title.map(display), items: group.items.map { CandidateItem(text: display($0.text), engineIndex: $0.engineIndex) })
+        })
+        cachedDisplayList = shown
+        return shown
+    }
+
+    private var cachedDisplayList: CandidateList?
+
+    /// The list in the engine's script; picks commit from it, and conversion happens on the way out.
+    private var rawCandidates: CandidateList? {
         guard hasCandidates || isPredicting else { return nil }
         if let cachedList, cachedList.id == listID { return cachedList }
         let words = (0..<state.candidateCount).map { engine.candidate($0, revision: state.revision)?.word ?? "" }
@@ -177,7 +210,7 @@ public final class InputSession {
     }
 
     private func item(at index: Int) -> CandidateItem? {
-        let items = candidates?.items ?? []
+        let items = rawCandidates?.items ?? []
         return items.indices.contains(index) ? items[index] : nil
     }
 
@@ -229,6 +262,7 @@ public final class InputSession {
             update.commit = pickedPrefix + update.commit
             pickedPrefix = ""
         }
+        update.commit = display(update.commit)
         if let last = update.commit.last { lastOutput = last }
         return update
     }
@@ -268,7 +302,9 @@ public final class InputSession {
             return .passThrough
         }
         if c.isLetter {
-            if let context = contextProvider?(), !context.isEmpty { engine.setContext(context) }
+            if let context = contextProvider?(), !context.isEmpty {
+                engine.setContext(traditional == nil ? context : converter?.simplified(context) ?? context)
+            }
             let result = engine.keyChar(ascii, shiftOnly: c.isUppercase)
             let commit = apply(result)
             return result.handled ? Update(handled: true, commit: commit) : .passThrough

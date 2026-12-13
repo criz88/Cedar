@@ -1,3 +1,5 @@
+import AppKit
+import Carbon
 import SwiftUI
 import YuanpinCore
 
@@ -37,9 +39,30 @@ final class SettingsModel: ObservableObject {
 
 struct GeneralPane: View {
     @EnvironmentObject var model: SettingsModel
+    @State private var sources = InputSources.modes()
 
     var body: some View {
         Form {
+            Section {
+                ForEach(sources, id: \.id) { mode in
+                    Toggle(mode.name, isOn: Binding(
+                        get: { mode.isEnabled },
+                        set: { InputSources.setEnabled($0, id: mode.id); sources = InputSources.modes() }
+                    ))
+                    .disabled(mode.isEnabled && sources.filter(\.isEnabled).count == 1)
+                }
+                Picker("Traditional Chinese", selection: model.binding(\.traditionalVariant)) {
+                    ForEach(TraditionalVariant.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+            } header: {
+                Text("Input sources")
+            } footer: {
+                Text("The same as adding them in System Settings › Keyboard › Input Sources. Traditional converts what you type with OpenCC.")
+                    .foregroundStyle(.secondary)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                sources = InputSources.modes()
+            }
             Section {
                 Picker("Input method", selection: model.binding(\.layout)) {
                     ForEach(Preferences.Layout.allCases, id: \.self) { Text($0.title).tag($0) }
@@ -259,6 +282,17 @@ extension Preferences.Layout {
     }
 }
 
+extension TraditionalVariant {
+    var title: String {
+        switch self {
+        case .standard: String(localized: "Standard (OpenCC)")
+        case .taiwan: String(localized: "Taiwan")
+        case .taiwanPhrases: String(localized: "Taiwan, with local vocabulary")
+        case .hongKong: String(localized: "Hong Kong")
+        }
+    }
+}
+
 extension Preferences.FrequencyMode {
     static let offered: [Self] = [.disabled, .promote, .linear, .halve, .pin]
 
@@ -281,5 +315,35 @@ extension Preferences.Autocorrect {
         case .deletion: String(localized: "Missing letters")
         case .insertion: String(localized: "Extra letters")
         }
+    }
+}
+
+/// Yuanpin's input modes as macOS lists them under Keyboard › Input Sources.
+enum InputSources {
+    struct Mode {
+        let id: String
+        let name: String
+        let isEnabled: Bool
+    }
+
+    private static func source(_ id: String) -> TISInputSource? {
+        let filter = [kTISPropertyInputSourceID as String: id] as CFDictionary
+        return (TISCreateInputSourceList(filter, true)?.takeRetainedValue() as? [TISInputSource])?.first
+    }
+
+    static func modes() -> [Mode] {
+        [EngineHost.simplifiedModeID, EngineHost.traditionalModeID].compactMap { id in
+            guard let source = source(id) else { return nil }
+            let name = TISGetInputSourceProperty(source, kTISPropertyLocalizedName)
+                .map { Unmanaged<CFString>.fromOpaque($0).takeUnretainedValue() as String } ?? id
+            let enabled = TISGetInputSourceProperty(source, kTISPropertyInputSourceIsEnabled)
+                .map { CFBooleanGetValue(Unmanaged<CFBoolean>.fromOpaque($0).takeUnretainedValue()) } ?? false
+            return Mode(id: id, name: name, isEnabled: enabled)
+        }
+    }
+
+    static func setEnabled(_ enabled: Bool, id: String) {
+        guard let source = source(id) else { return }
+        _ = enabled ? TISEnableInputSource(source) : TISDisableInputSource(source)
     }
 }

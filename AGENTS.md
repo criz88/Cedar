@@ -33,6 +33,17 @@ system Pinyin input method, while using the 水杉 (msime) engine for better con
 | `scripts/` | `fetch-engine.sh` (vendor), `install.sh` (build + install + register), `input-source.swift` (TIS register/enable/select/status), `make-icon.swift` (menu icon). |
 | `project.yml` | XcodeGen spec. `Yuanpin.xcodeproj` is generated and not committed. |
 
+## Simplified and Traditional
+
+Two input modes in `Info.plist` (`….Hans`, `….Hant`); users add them like any input source (or
+with the toggles in Settings › General, which call `TISEnableInputSource`). The engine only writes
+Simplified, so in the Traditional mode `InputSession` converts what it shows and commits with
+`ChineseConverter` (OpenCC 1.4.2 dictionaries in `App/Resources/OpenCC`, OpenCC's conversion
+chains: s2t, s2tw, s2twp, s2hk) and feeds the sentence model a Simplified context. Picks commit
+from the unconverted list and are converted once, on the way out. IMK reports the mode through
+`setValue(_:forTag: kTextServiceInputModePropertyTag)`; the candidate window switches its
+sorting-bar labels (詞頻 部首 筆畫…) and font language.
+
 ## Settings ⇄ input method
 
 Both processes share the preferences domain and `EngineHost`. Distributed notifications

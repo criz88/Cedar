@@ -52,6 +52,8 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var sentenceCorrection = false
     /// ⇧⌫ forgets the highlighted candidate (macOS Pinyin: Forget Selected Word).
     public var forgetWordShortcut = true
+    /// Which Traditional Chinese the Traditional input mode writes.
+    public var traditionalVariant: TraditionalVariant = .taiwan
     /// Chinese punctuation output → what to type instead (“ → 「). Keys are the engine's defaults.
     public var punctuationOverrides: [String: String] = [:]
 
@@ -97,6 +99,7 @@ public struct Preferences: Codable, Equatable, Sendable {
         sentenceCorrection = try c.decodeIfPresent(Bool.self, forKey: .sentenceCorrection) ?? d.sentenceCorrection
         forgetWordShortcut = try c.decodeIfPresent(Bool.self, forKey: .forgetWordShortcut) ?? d.forgetWordShortcut
         punctuationOverrides = try c.decodeIfPresent([String: String].self, forKey: .punctuationOverrides) ?? d.punctuationOverrides
+        traditionalVariant = try c.decodeIfPresent(TraditionalVariant.self, forKey: .traditionalVariant) ?? d.traditionalVariant
     }
 }
 

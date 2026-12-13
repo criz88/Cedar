@@ -24,6 +24,14 @@ final class InputController: IMKInputController {
         handler.commitRaw(to: sender as? any IMKTextInput)
     }
 
+    /// IMK reports the input mode (Simplified or Traditional) the user switched to.
+    override func setValue(_ value: Any!, forTag tag: Int, client sender: Any!) {
+        if tag == kTextServiceInputModePropertyTag, let mode = value as? String {
+            handler.select(mode: mode, client: sender as? any IMKTextInput)
+        }
+        super.setValue(value, forTag: tag, client: sender)
+    }
+
     override func recognizedEvents(_ sender: Any!) -> Int {
         Int(NSEvent.EventTypeMask.keyDown.rawValue)
     }
@@ -64,8 +72,20 @@ final class ClientHandler: CandidateWindowDelegate {
 
     func activate() {
         EngineHost.shared.start()
+        if let source = TISCopyCurrentKeyboardInputSource()?.takeRetainedValue(),
+           let id = TISGetInputSourceProperty(source, kTISPropertyInputSourceID) {
+            let mode = Unmanaged<CFString>.fromOpaque(id).takeUnretainedValue() as String
+            if mode.hasPrefix(Bundle.main.bundleIdentifier ?? "") { EngineHost.shared.isTraditionalMode = mode == EngineHost.traditionalModeID }
+        }
         session?.resetContext()
         window?.delegate = self
+    }
+
+    func select(mode: String, client: (any IMKTextInput)?) {
+        let traditional = mode == EngineHost.traditionalModeID
+        guard traditional != EngineHost.shared.isTraditionalMode else { return }
+        commitRaw(to: client)
+        EngineHost.shared.isTraditionalMode = traditional
     }
 
     func deactivate(client: (any IMKTextInput)?) {
@@ -144,6 +164,7 @@ final class ClientHandler: CandidateWindowDelegate {
         shownComposition = composition
         if let list = session.candidates, let window {
             window.delegate = self
+            window.setTraditional(session.traditional != nil)
             window.show(list, inlineText: session.composition?.text ?? "", client: client)
         } else {
             window?.hide()
