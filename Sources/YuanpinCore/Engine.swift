@@ -46,7 +46,6 @@ public final class Engine {
         public var revision: UInt64 = 0
         public var candidateCount = 0
         public var isPrediction = false
-        public var takesSeparator = false
         public var preedit = ""
         public var editingText = ""
         public var caretByte = 0
@@ -60,8 +59,6 @@ public final class Engine {
 
     public struct Candidate: Equatable, Sendable {
         public var word: String
-        public var code: String
-        public var annotation: String
         /// `MSIME_ENGINE_SOURCE_*`.
         public var source: UInt32
 
@@ -102,11 +99,7 @@ public final class Engine {
     }
 
     public enum IntOption: UInt32 {
-        case chinesePunctuation = 1
-        case pairedPunctuation = 2
-        case punctuationLock = 3
         case predictionAllowed = 8
-        case firstPageRows = 9
     }
 
     public static var version: String { String(cString: msime_engine_version()) }
@@ -123,15 +116,12 @@ public final class Engine {
         guard abi >> 16 == MSIME_ENGINE_ABI_MAJOR, abi & 0xFFFF >= MSIME_ENGINE_ABI_MINOR else {
             throw Failure(step: "abi", status: -1, message: "library ABI \(abi >> 16).\(abi & 0xFFFF) is incompatible")
         }
-        let fm = FileManager.default
-        try fm.createDirectory(at: paths.userData, withIntermediateDirectories: true)
-        try fm.createDirectory(at: paths.cache, withIntermediateDirectories: true)
-
         let dictionaries = try Self.prepareRuntime(paths: paths, contentID: contentID)
         var json = options
         json["version"] = 1
         // 粤拼 and 注音 read their own databases next to the main data, if they are there.
         if json["language_dictionaries"] == nil {
+            let fm = FileManager.default
             var languages: [String: String] = [:]
             for (scheme, file) in [("cantonese", "msime-cantonese.db"), ("zhuyin", "msime-zhuyin.db")] {
                 let url = paths.resources.appendingPathComponent(file)
@@ -147,9 +137,7 @@ public final class Engine {
         ]
         let data = try JSONSerialization.data(withJSONObject: json)
         var handle: OpaquePointer?
-        let status = data.withUnsafeBytes { raw in
-            msime_engine_session_new(raw.baseAddress?.assumingMemoryBound(to: CChar.self), raw.count, &handle)
-        }
+        let status = Self.withCBuffer(data) { msime_engine_session_new($0, $1, &handle) }
         try Self.check("session_new", status)
         guard let handle else { throw Failure(step: "session_new", status: -1, message: "no session") }
         session = handle
@@ -166,13 +154,13 @@ public final class Engine {
 
     /// Prepares the runtime generation for `contentID` without opening a session.
     public static func prepare(paths: Paths, contentID: String) throws {
-        let fm = FileManager.default
-        try fm.createDirectory(at: paths.userData, withIntermediateDirectories: true)
-        try fm.createDirectory(at: paths.cache, withIntermediateDirectories: true)
         _ = try prepareRuntime(paths: paths, contentID: contentID)
     }
 
     private static func prepareRuntime(paths: Paths, contentID: String) throws -> String {
+        let fm = FileManager.default
+        try fm.createDirectory(at: paths.userData, withIntermediateDirectories: true)
+        try fm.createDirectory(at: paths.cache, withIntermediateDirectories: true)
         seedGeneration(paths: paths, contentID: contentID)
         return try withPaths(paths) { cPaths in
             var out: UnsafeMutablePointer<CChar>?
@@ -277,12 +265,8 @@ public final class Engine {
     public static func validate(_ word: UserWord) throws -> UserWord {
         let json = try JSONEncoder().encode(word)
         var out: UnsafeMutablePointer<CChar>?
-        let status = json.withUnsafeBytes { raw in
-            msime_engine_user_dict_validate(raw.baseAddress?.assumingMemoryBound(to: CChar.self), raw.count, &out)
-        }
-        try check("user_dict_validate", status)
-        defer { msime_engine_string_free(out) }
-        return try JSONDecoder().decode(UserWord.self, from: Data(String(cString: out!).utf8))
+        try check("user_dict_validate", withCBuffer(json) { msime_engine_user_dict_validate($0, $1, &out) })
+        return try decodeJSON(UserWord.self, out)
     }
 
     /// Adds `replacement`, deletes `previous`, or replaces one with the other. Fails with
@@ -292,9 +276,7 @@ public final class Engine {
         struct Edit: Encodable { var previous: UserWord?; var replacement: UserWord? }
         let json = try JSONEncoder().encode(Edit(previous: previous, replacement: replacement))
         try withPaths(paths, dictionaries: dictionaries) { cPaths in
-            try json.withUnsafeBytes { raw in
-                try check("user_dict_edit", msime_engine_user_dict_edit(&cPaths, raw.baseAddress?.assumingMemoryBound(to: CChar.self), raw.count))
-            }
+            try check("user_dict_edit", withCBuffer(json) { msime_engine_user_dict_edit(&cPaths, $0, $1) })
         }
     }
 
@@ -325,8 +307,7 @@ public final class Engine {
             let page: UserWordPage = try withPaths(paths, dictionaries: dictionaries) { cPaths in
                 var out: UnsafeMutablePointer<CChar>?
                 try check("user_dict_list", msime_engine_user_dict_list(&cPaths, UInt32(words.count), 500, 0, &out))
-                defer { msime_engine_string_free(out) }
-                return try JSONDecoder().decode(UserWordPage.self, from: Data(String(cString: out!).utf8))
+                return try decodeJSON(UserWordPage.self, out)
             }
             words += page.entries
             if !page.has_more || page.entries.isEmpty { return words }
@@ -415,7 +396,6 @@ public final class Engine {
             revision: s.revision,
             candidateCount: Int(s.candidate_count),
             isPrediction: s.flags & UInt32(MSIME_ENGINE_STATE_PREDICTION) != 0,
-            takesSeparator: s.flags & UInt32(MSIME_ENGINE_STATE_TAKES_SEPARATOR) != 0,
             preedit: Self.string(s.preedit),
             editingText: Self.string(s.editing_text),
             caretByte: Int(s.caret_byte),
@@ -429,14 +409,16 @@ public final class Engine {
         var c = msime_engine_candidate()
         c.struct_size = UInt32(MemoryLayout<msime_engine_candidate>.size)
         guard msime_engine_candidate_get(session, revision, UInt32(index), &c) == MSIME_ENGINE_OK else { return nil }
-        return Candidate(word: Self.string(c.word), code: Self.string(c.code), annotation: Self.string(c.annotation), source: c.source)
+        return Candidate(word: Self.string(c.word), source: c.source)
     }
 
-    public func debugJSON() -> String {
-        var out: UnsafeMutablePointer<CChar>?
-        guard msime_engine_state_json(session, &out) == MSIME_ENGINE_OK, let out else { return "{}" }
+    private static func withCBuffer<T>(_ data: Data, _ body: (UnsafePointer<CChar>?, Int) throws -> T) rethrows -> T {
+        try data.withUnsafeBytes { try body($0.baseAddress?.assumingMemoryBound(to: CChar.self), $0.count) }
+    }
+
+    private static func decodeJSON<T: Decodable>(_ type: T.Type, _ out: UnsafeMutablePointer<CChar>?) throws -> T {
         defer { msime_engine_string_free(out) }
-        return String(cString: out)
+        return try JSONDecoder().decode(type, from: Data(String(cString: out!).utf8))
     }
 
     private func call(_ body: (UnsafeMutablePointer<msime_engine_result>) -> Int32) -> Result {

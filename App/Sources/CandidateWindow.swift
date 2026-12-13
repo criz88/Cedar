@@ -73,9 +73,6 @@ final class CandidateWindow: NSObject, YPCandidatesDelegate {
         }
     }
 
-    var debugState: String { "visible=\(candidates.isVisible()) expanded=\(candidates.isExpanded())" }
-    var frame: NSRect { candidates.candidateFrame() }
-
     var isExpanded: Bool {
         var expanded = false
         YPCatch { expanded = candidates.isVisible() && candidates.isExpanded() }

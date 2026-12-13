@@ -88,34 +88,37 @@ public struct Preferences: Codable, Equatable, Sendable {
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let d = Preferences()
+        func decode<T: Decodable>(_ key: CodingKeys, _ fallback: T) throws -> T {
+            try c.decodeIfPresent(T.self, forKey: key) ?? fallback
+        }
         // Before Shuangpin had its own input sources, `layout` held either quanpin or the shuangpin layout.
         shuangpinLayout = try c.decodeIfPresent(ShuangpinLayout.self, forKey: .shuangpinLayout)
             ?? (try? decoder.container(keyedBy: LegacyKeys.self).decodeIfPresent(ShuangpinLayout.self, forKey: .layout)) ?? d.shuangpinLayout
-        shuangpinShowsKeys = try c.decodeIfPresent(Bool.self, forKey: .shuangpinShowsKeys) ?? d.shuangpinShowsKeys
-        halfWidthPunctuation = try c.decodeIfPresent(Bool.self, forKey: .halfWidthPunctuation) ?? d.halfWidthPunctuation
+        shuangpinShowsKeys = try decode(.shuangpinShowsKeys, d.shuangpinShowsKeys)
+        halfWidthPunctuation = try decode(.halfWidthPunctuation, d.halfWidthPunctuation)
         let rules = try c.decodeIfPresent(Set<String>.self, forKey: .fuzzyPinyin)
         // Before the master switch existed, any chosen rule meant fuzzy pinyin was on.
-        fuzzyPinyinEnabled = try c.decodeIfPresent(Bool.self, forKey: .fuzzyPinyinEnabled) ?? !(rules ?? []).isEmpty
+        fuzzyPinyinEnabled = try decode(.fuzzyPinyinEnabled, !(rules ?? []).isEmpty)
         fuzzyPinyin = rules.flatMap { $0.isEmpty ? nil : $0 } ?? d.fuzzyPinyin
-        autocorrect = try c.decodeIfPresent(Set<Autocorrect>.self, forKey: .autocorrect) ?? d.autocorrect
-        englishCandidates = try c.decodeIfPresent(Bool.self, forKey: .englishCandidates) ?? d.englishCandidates
-        emojiCandidates = try c.decodeIfPresent(Bool.self, forKey: .emojiCandidates) ?? d.emojiCandidates
-        nextWordPrediction = try c.decodeIfPresent(Bool.self, forKey: .nextWordPrediction) ?? d.nextWordPrediction
-        dateTimeCandidates = try c.decodeIfPresent(Bool.self, forKey: .dateTimeCandidates) ?? d.dateTimeCandidates
-        frequencyMode = try c.decodeIfPresent(FrequencyMode.self, forKey: .frequencyMode) ?? d.frequencyMode
-        learning = try c.decodeIfPresent(Bool.self, forKey: .learning) ?? d.learning
-        personalContext = try c.decodeIfPresent(Bool.self, forKey: .personalContext) ?? d.personalContext
-        candidateFontSize = try c.decodeIfPresent(Double.self, forKey: .candidateFontSize) ?? d.candidateFontSize
-        symbolCandidates = try c.decodeIfPresent(Bool.self, forKey: .symbolCandidates) ?? d.symbolCandidates
-        frequencyTriggerCount = try c.decodeIfPresent(Int.self, forKey: .frequencyTriggerCount) ?? d.frequencyTriggerCount
-        frequencyLinearStep = try c.decodeIfPresent(Int.self, forKey: .frequencyLinearStep) ?? d.frequencyLinearStep
-        sentenceCorrection = try c.decodeIfPresent(Bool.self, forKey: .sentenceCorrection) ?? d.sentenceCorrection
-        forgetWordShortcut = try c.decodeIfPresent(Bool.self, forKey: .forgetWordShortcut) ?? d.forgetWordShortcut
-        punctuationOverrides = try c.decodeIfPresent([String: String].self, forKey: .punctuationOverrides) ?? d.punctuationOverrides
-        wubiVersion = try c.decodeIfPresent(WubiVersion.self, forKey: .wubiVersion) ?? d.wubiVersion
-        wubiZWildcard = try c.decodeIfPresent(Bool.self, forKey: .wubiZWildcard) ?? d.wubiZWildcard
-        wubiMixedPinyin = try c.decodeIfPresent(Bool.self, forKey: .wubiMixedPinyin) ?? d.wubiMixedPinyin
-        wubiAutoCommitUnique = try c.decodeIfPresent(Bool.self, forKey: .wubiAutoCommitUnique) ?? d.wubiAutoCommitUnique
+        autocorrect = try decode(.autocorrect, d.autocorrect)
+        englishCandidates = try decode(.englishCandidates, d.englishCandidates)
+        emojiCandidates = try decode(.emojiCandidates, d.emojiCandidates)
+        nextWordPrediction = try decode(.nextWordPrediction, d.nextWordPrediction)
+        dateTimeCandidates = try decode(.dateTimeCandidates, d.dateTimeCandidates)
+        frequencyMode = try decode(.frequencyMode, d.frequencyMode)
+        learning = try decode(.learning, d.learning)
+        personalContext = try decode(.personalContext, d.personalContext)
+        candidateFontSize = try decode(.candidateFontSize, d.candidateFontSize)
+        symbolCandidates = try decode(.symbolCandidates, d.symbolCandidates)
+        frequencyTriggerCount = try decode(.frequencyTriggerCount, d.frequencyTriggerCount)
+        frequencyLinearStep = try decode(.frequencyLinearStep, d.frequencyLinearStep)
+        sentenceCorrection = try decode(.sentenceCorrection, d.sentenceCorrection)
+        forgetWordShortcut = try decode(.forgetWordShortcut, d.forgetWordShortcut)
+        punctuationOverrides = try decode(.punctuationOverrides, d.punctuationOverrides)
+        wubiVersion = try decode(.wubiVersion, d.wubiVersion)
+        wubiZWildcard = try decode(.wubiZWildcard, d.wubiZWildcard)
+        wubiMixedPinyin = try decode(.wubiMixedPinyin, d.wubiMixedPinyin)
+        wubiAutoCommitUnique = try decode(.wubiAutoCommitUnique, d.wubiAutoCommitUnique)
     }
 }
 
@@ -126,11 +129,6 @@ public enum EngineOptions {
             "scheme": scheme.name,
             "shuangpin": ["profile": prefs.shuangpinLayout.rawValue, "preedit_shows_keys": prefs.shuangpinShowsKeys],
             "wubi": ["profile": prefs.wubiVersion.rawValue, "mixed_pinyin": prefs.wubiMixedPinyin, "z_wildcard": prefs.wubiZWildcard],
-        ].merging(common(prefs)) { a, _ in a }
-    }
-
-    private static func common(_ prefs: Preferences) -> [String: Any] {
-        [
             "enabled_schemes": Engine.Scheme.allCases.map(\.name),
             "autocorrect": Preferences.Autocorrect.allCases.filter(prefs.autocorrect.contains).map(\.rawValue),
             "fuzzy_pinyin": prefs.fuzzyPinyinEnabled ? prefs.fuzzyPinyin.sorted() : [],

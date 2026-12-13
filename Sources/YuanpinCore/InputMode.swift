@@ -13,9 +13,6 @@ public enum InputMode: String, CaseIterable, Sendable {
 
     public static let bundleID = "app.yuanpin.inputmethod.Yuanpin"
 
-    /// The TIS input source / input mode identifier.
-    public var id: String { "\(Self.bundleID).\(rawValue)" }
-
     public init?(id: String) {
         guard id.hasPrefix(Self.bundleID + "."), let mode = InputMode(rawValue: String(id.dropFirst(Self.bundleID.count + 1))) else { return nil }
         self = mode

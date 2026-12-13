@@ -36,7 +36,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)setFontSize:(double)size;
 - (void)setTitleAttributes:(nullable NSDictionary<NSAttributedStringKey, id> *)attributes;
 - (void)setWindowLevel:(unsigned long long)level;
-- (void)setAppearance:(nullable NSAppearance *)appearance;
 - (BOOL)numberKeyPressed:(NSUInteger)number;
 - (BOOL)isExpanded;
 - (void)moveUp:(nullable id)sender;

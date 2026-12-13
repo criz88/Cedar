@@ -18,7 +18,7 @@ extension Notification.Name {
 final class EngineHost {
     static let shared = EngineHost()
 
-    private enum Signal: String {
+    private enum Signal: String, CaseIterable {
         /// Preferences were saved by the other process.
         case preferences = "app.yuanpin.preferences"
         /// Settings needs the dictionary to itself; the input method closes its sessions…
@@ -68,7 +68,6 @@ final class EngineHost {
                 post(.preferences)
             }
             if servesInput { rebuild() }
-            applyMode()
             NotificationCenter.default.post(name: .preferencesDidChange, object: self)
         }
     }
@@ -84,7 +83,7 @@ final class EngineHost {
             userData: fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Yuanpin"),
             cache: fm.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("app.yuanpin.inputmethod.Yuanpin")
         )
-        for signal in [Signal.preferences, .release, .released, .reload] {
+        for signal in Signal.allCases {
             DistributedNotificationCenter.default().addObserver(forName: signal.name, object: nil, queue: .main) { [weak self] note in
                 guard let self, note.object as? String != self.sender else { return }
                 self.received(signal)

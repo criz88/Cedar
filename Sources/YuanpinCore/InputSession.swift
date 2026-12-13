@@ -144,7 +144,7 @@ public final class InputSession {
         try engine.switchScheme(scheme)
         self.scheme = scheme
         pickedPrefix = ""
-        _ = apply(Engine.Result(handled: true, commit: nil, revision: 0))
+        refresh()
         listID += 1
     }
 
@@ -238,8 +238,7 @@ public final class InputSession {
 
     /// Commit whatever is inline as typed (e.g. focus loss, switching to another input source).
     public func commitRaw() -> String {
-        guard state.isComposing else { return "" }
-        return finish(Update(handled: true, commit: apply(engine.command(.commitRawWithoutLearning)))).commit
+        state.isComposing ? finish(run(.commitRawWithoutLearning)).commit : ""
     }
 
     /// Pick a candidate by its index in `candidates.items` (number key, click, or Space).
@@ -328,7 +327,7 @@ public final class InputSession {
             let commit = apply(result)
             return result.handled ? Update(handled: true, commit: commit) : .passThrough
         }
-        if c.isLetter || c.isNumber || c == " " {
+        if c.isNumber || c == " " {
             lastOutput = c
             return .passThrough
         }
@@ -344,53 +343,44 @@ public final class InputSession {
         return .passThrough
     }
 
+    private func run(_ command: Engine.Command) -> Update {
+        Update(handled: true, commit: apply(engine.command(command)))
+    }
+
     private func handleComposing(_ key: Key) -> Update {
         if scheme == .zhuyin, let update = handleZhuyin(key) { return update }
         switch key {
-        case .char(let c):
-            return handleComposingChar(c)
+        case .char(let c): return handleComposingChar(c)
         case .space:
             if hasCandidates { return select(index: highlightedIndex) }
             // A corrected sentence with nothing left to replace: Space enters it.
-            return Update(handled: true, commit: apply(engine.command(isCorrecting ? .commitCandidate : .commitRaw)))
+            return run(isCorrecting ? .commitCandidate : .commitRaw)
         case .enter(let shift):
             // While correcting, Return enters the sentence as shown rather than the letters.
-            if isCorrecting { return Update(handled: true, commit: apply(engine.command(.commitCandidate))) }
-            return Update(handled: true, commit: apply(engine.command(shift ? .commitRawWithoutLearning : .commitRaw)))
-        case .escape:
-            return Update(handled: true, commit: apply(engine.command(.cancel)))
-        case .backspace:
-            return Update(handled: true, commit: apply(engine.command(.backspace)))
+            return run(isCorrecting ? .commitCandidate : shift ? .commitRawWithoutLearning : .commitRaw)
+        case .escape: return run(.cancel)
+        case .backspace: return run(.backspace)
         case .shiftBackspace:
             if preferences.forgetWordShortcut, forgetHighlighted() { return .consumed }
-            return Update(handled: true, commit: apply(engine.command(.backspace)))
-        case .forwardDelete:
-            return Update(handled: true, commit: apply(engine.command(.deleteForward)))
+            return run(.backspace)
+        case .forwardDelete: return run(.deleteForward)
         case .left:
             // On the first candidate, Left moves the caret inside the pinyin instead — or, with
             // sentence correction, steps back through the converted sentence.
             if hasCandidates, highlightedIndex != 0, !isCorrecting { return navigate(.left) }
-            let correct = preferences.sentenceCorrection || isCorrecting
-            return Update(handled: true, commit: apply(engine.command(correct ? .conversionLeft : .moveLeft)))
+            return run(preferences.sentenceCorrection || isCorrecting ? .conversionLeft : .moveLeft)
         case .right:
-            if isCorrecting { return Update(handled: true, commit: apply(engine.command(.conversionRight))) }
+            if isCorrecting { return run(.conversionRight) }
             // Right walks the candidates only once the caret is at the end of the pinyin.
             if hasCandidates, state.caretByte >= state.editingText.utf8.count { return navigate(.right) }
-            return Update(handled: true, commit: apply(engine.command(.moveRight)))
-        case .down:
-            return hasCandidates ? navigate(.lineDown) : .consumed
-        case .up:
-            return hasCandidates ? navigate(.lineUp) : .consumed
-        case .pageDown:
-            return hasCandidates ? navigate(.pageDown) : .consumed
-        case .pageUp:
-            return hasCandidates ? navigate(.pageUp) : .consumed
-        case .tab(let shift):
-            return hasCandidates && isWindowExpanded ? navigate(.nextSortingMode(reverse: shift)) : .consumed
-        case .home:
-            return Update(handled: true, commit: apply(engine.command(.moveHome)))
-        case .end:
-            return Update(handled: true, commit: apply(engine.command(.moveEnd)))
+            return run(.moveRight)
+        case .down: return hasCandidates ? navigate(.lineDown) : .consumed
+        case .up: return hasCandidates ? navigate(.lineUp) : .consumed
+        case .pageDown: return hasCandidates ? navigate(.pageDown) : .consumed
+        case .pageUp: return hasCandidates ? navigate(.pageUp) : .consumed
+        case .tab(let shift): return hasCandidates && isWindowExpanded ? navigate(.nextSortingMode(reverse: shift)) : .consumed
+        case .home: return run(.moveHome)
+        case .end: return run(.moveEnd)
         }
     }
 
@@ -405,12 +395,11 @@ public final class InputSession {
         case .space:
             if listOpen { return navigate(.lineDown) }
             guard Self.endsWithCompleteSyllable(state.preedit) else { return Update(handled: true, commit: apply(engine.keyChar(0x20))) }
-            return Update(handled: true, commit: apply(engine.command(.openCandidateList)))
+            return run(.openCandidateList)
         case .enter:
-            if listOpen { return select(index: highlightedIndex) }
-            return Update(handled: true, commit: apply(engine.command(.commitCandidate)))
+            return listOpen ? select(index: highlightedIndex) : run(.commitCandidate)
         case .escape where listOpen:
-            return Update(handled: true, commit: apply(engine.command(.openCandidateList)))
+            return run(.openCandidateList)
         case .shiftBackspace:
             let keys = String(state.editingText.dropLast())
             _ = apply(engine.command(.cancel))

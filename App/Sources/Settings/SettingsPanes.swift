@@ -65,15 +65,9 @@ struct GeneralPane: View {
                     Text("Wubi 86").tag(Preferences.WubiVersion.wubi86)
                     Text("Wubi 98").tag(Preferences.WubiVersion.wubi98)
                 }
-                Toggle(isOn: model.binding(\.wubiAutoCommitUnique)) {
-                    Text("Enter unique four-key codes automatically")
-                }
-                Toggle(isOn: model.binding(\.wubiZWildcard)) {
-                    Text("Z matches any key")
-                }
-                Toggle(isOn: model.binding(\.wubiMixedPinyin)) {
-                    Text("Read unmatched codes as pinyin")
-                }
+                Toggle("Enter unique four-key codes automatically", isOn: model.binding(\.wubiAutoCommitUnique))
+                Toggle("Z matches any key", isOn: model.binding(\.wubiZWildcard))
+                Toggle("Read unmatched codes as pinyin", isOn: model.binding(\.wubiMixedPinyin))
             }
             Section("Typing") {
                 Toggle(isOn: model.binding(\.sentenceCorrection)) {
