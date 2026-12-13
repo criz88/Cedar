@@ -79,12 +79,15 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTo
         if let section, Self.sections.indices.contains(section) { sidebar.select(section) }
         NSApp.setActivationPolicy(.regular)
         AppMenu.install()
-        NSApp.activate()
-        if window?.isVisible != true, UserDefaults.standard.string(forKey: "NSWindow Frame CedarSettings") == nil {
+        if window?.isVisible != true, window?.isMiniaturized != true,
+           UserDefaults.standard.string(forKey: "NSWindow Frame CedarSettings") == nil {
             window?.center()
         }
+        if window?.isMiniaturized == true { window?.deminiaturize(nil) }
+        if NSApp.isHidden { NSApp.unhide(nil) }
         showWindow(nil)
         window?.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
     }
 
     private func select(_ index: Int) {

@@ -37,9 +37,9 @@ let app = NSApplication.shared
 // text fields can be typed in with Cedar itself. The input menu launches it.
 if let flag = CommandLine.arguments.firstIndex(of: "--settings") {
     let section = CommandLine.arguments.dropFirst(flag + 1).first.flatMap { Int($0) }
-    let settingsDelegate = SettingsAppDelegate()
+    app.setActivationPolicy(.regular)
+    let settingsDelegate = SettingsAppDelegate(initialSection: section)
     app.delegate = settingsDelegate
-    DispatchQueue.main.async { SettingsWindowController.shared.show(section: section) }
     app.run()
     exit(0)
 }

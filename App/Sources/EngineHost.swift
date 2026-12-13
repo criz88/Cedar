@@ -209,11 +209,15 @@ final class EngineHost {
 
 /// Opens Settings as its own process (`--settings`), or brings an open one forward.
 enum SettingsLauncher {
+    static let showNotification = Notification.Name("app.cedar.showSettings")
+
     static func open() {
         let me = ProcessInfo.processInfo.processIdentifier
-        if let running = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
-            .first(where: { $0.processIdentifier != me }) {
-            running.activate()
+        if NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
+            .contains(where: { $0.processIdentifier != me }) {
+            DistributedNotificationCenter.default().postNotificationName(
+                showNotification, object: nil, userInfo: nil, deliverImmediately: true
+            )
             return
         }
         let configuration = NSWorkspace.OpenConfiguration()
