@@ -35,23 +35,27 @@ struct InputSessionTests {
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent("App/Resources/OpenCC"))
 
+    private static let resourcesLock = NSLock()
+
     /// The vendored data plus our generated emoji database, as the app bundles them. Copies, not
     /// symlinks: the engine refuses resource paths that resolve elsewhere. APFS clones them.
     static func resources(root: URL, tmp: URL) throws -> URL {
-        let dir = tmp.appendingPathComponent("resources")
-        let fm = FileManager.default
-        let others = root.appendingPathComponent("App/Resources/Engine/msime-others.db")
-        let copied = dir.appendingPathComponent("msime-others.db")
-        let stamp = root.appendingPathComponent("Vendor/.stamp")
-        let copiedStamp = dir.appendingPathComponent(".stamp")
-        if fm.contentsEqual(atPath: others.path, andPath: copied.path),
-           fm.contentsEqual(atPath: stamp.path, andPath: copiedStamp.path) { return dir }
-        try? fm.removeItem(at: dir)
-        try fm.createDirectory(at: tmp, withIntermediateDirectories: true)
-        try fm.copyItem(at: root.appendingPathComponent("Vendor/data"), to: dir)
-        try fm.copyItem(at: others, to: copied)
-        try? fm.copyItem(at: stamp, to: copiedStamp)
-        return dir
+        try resourcesLock.withLock {
+            let dir = tmp.appendingPathComponent("resources")
+            let fm = FileManager.default
+            let others = root.appendingPathComponent("App/Resources/Engine/msime-others.db")
+            let copied = dir.appendingPathComponent("msime-others.db")
+            let stamp = root.appendingPathComponent("Vendor/.stamp")
+            let copiedStamp = dir.appendingPathComponent(".stamp")
+            if fm.contentsEqual(atPath: others.path, andPath: copied.path),
+               fm.contentsEqual(atPath: stamp.path, andPath: copiedStamp.path) { return dir }
+            try? fm.removeItem(at: dir)
+            try fm.createDirectory(at: tmp, withIntermediateDirectories: true)
+            try fm.copyItem(at: root.appendingPathComponent("Vendor/data"), to: dir)
+            try fm.copyItem(at: others, to: copied)
+            try? fm.copyItem(at: stamp, to: copiedStamp)
+            return dir
+        }
     }
 
     @discardableResult
