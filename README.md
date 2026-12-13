@@ -10,8 +10,9 @@ sentence conversion.
   Return for letters, Esc to cancel.
 - Chinese punctuation with ASCII after digits (`3.14`, `1,000`); `⌥⇧H` or the input menu switches to
   half-width punctuation.
-- English words and emoji among the candidates (`github` → GitHub, `nihao` → 你好 👋), optional
-  next-word predictions.
+- English words, emoji and symbols among the candidates (`github` → GitHub, `nihao` → 你好 👋,
+  `duihao` → ✓), optional next-word predictions, sentence correction with ←/→, ⇧⌫ to forget a word.
+- Your own words and quick phrases; any Chinese punctuation mark can be replaced (「」 quotes).
 - 全拼 and 双拼 (小鹤, 自然码, 微软, 智能 ABC, 首道), fuzzy pinyin, spelling correction, local learning
   with a learned-words list; all in Yuanpin Settings (input menu → Open Yuanpin Settings…). Sidebar icons: Hugeicons (MIT).
 - English, Simplified Chinese, Traditional Chinese (Taiwan) and Traditional Chinese (Hong Kong).

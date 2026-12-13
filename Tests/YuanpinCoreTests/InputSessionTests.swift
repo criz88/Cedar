@@ -11,13 +11,14 @@ struct InputSessionTests {
         session = try Self.makeSession()
     }
 
-    static func makeSession(_ prefs: Preferences = Preferences()) throws -> InputSession {
+    /// `isolated` gives the session its own user data, for tests that change it (forgetting a word).
+    static func makeSession(_ prefs: Preferences = Preferences(), isolated: URL? = nil) throws -> InputSession {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("yuanpin-tests")
         let paths = Engine.Paths(
             resources: try resources(root: root, tmp: tmp),
-            userData: tmp.appendingPathComponent("user"),
-            cache: tmp.appendingPathComponent("cache")
+            userData: (isolated ?? tmp).appendingPathComponent("user"),
+            cache: (isolated ?? tmp).appendingPathComponent("cache")
         )
         var options = EngineOptions.make(prefs)
         options["learning"] = false
@@ -383,6 +384,86 @@ struct InputSessionTests {
         #expect(try Engine.userWords(paths: paths, contentID: "dict").count == learned.count - 1)
         try Engine.resetLearning(paths: paths, contentID: "dict")
         #expect(try Engine.userWords(paths: paths, contentID: "dict").isEmpty)
+    }
+
+    @Test func symbolsAreCandidates() {
+        type("duihao")
+        #expect(words.prefix(4).contains("✓"))
+    }
+
+    @Test func quickPhrasesComeFirstForTheirKey() {
+        session.quickPhrases = ["dz": ["北京市海淀区"]]
+        type("dz")
+        #expect(words.first == "北京市海淀区")
+        #expect(session.handle(.space).commit == "北京市海淀区")
+        type("dza")
+        #expect(words.first != "北京市海淀区")
+    }
+
+    @Test func cornerQuotesReplaceCurlyOnes() throws {
+        var prefs = Preferences()
+        prefs.punctuationOverrides = Preferences.cornerQuotes
+        let session = try Self.makeSession(prefs)
+        #expect(session.handle(.char("\"")).commit == "「")
+        #expect(session.handle(.char("\"")).commit == "」")
+        _ = "nihao".map { session.handle(.char($0)) }
+        #expect(session.handle(.char("\"")).commit == "你好「", "the composition before the mark is untouched")
+        #expect(session.handle(.char(",")).commit == "，", "marks without a replacement stay")
+    }
+
+    @Test func sentenceCorrectionWalksTheConvertedSentence() throws {
+        var prefs = Preferences()
+        prefs.sentenceCorrection = true
+        let session = try Self.makeSession(prefs)
+        _ = "woaibeijing".map { session.handle(.char($0)) }
+        _ = session.handle(.left)
+        let composition = try #require(session.composition)
+        #expect(composition.text == "我爱北京")
+        #expect(composition.focus == 3..<4, "the last character is up for replacement")
+        #expect(session.candidates?.words.first == "京")
+        _ = session.handle(.right)
+        #expect(session.handle(.enter(shift: false)).commit == "我爱北京", "Return enters the sentence, not the letters")
+    }
+
+    @Test func escapeFirstLeavesCorrection() throws {
+        var prefs = Preferences()
+        prefs.sentenceCorrection = true
+        let session = try Self.makeSession(prefs)
+        _ = "woaibeijing".map { session.handle(.char($0)) }
+        _ = session.handle(.left)
+        _ = session.handle(.escape)
+        #expect(session.composition?.text == "wo ai bei jing")
+        _ = session.handle(.escape)
+        #expect(!session.isComposing)
+    }
+
+    @Test func leftMovesThePinyinCaretWithoutCorrection() {
+        type("nihao")
+        _ = session.handle(.left)
+        #expect(session.composition?.focus == nil)
+        #expect(session.composition?.caret == 5)
+    }
+
+    @Test func shiftBackspaceForgetsTheHighlightedWord() throws {
+        let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("yuanpin-forget-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let session = try Self.makeSession(isolated: scratch)
+        _ = "nihao".map { session.handle(.char($0)) }
+        #expect(session.candidates?.words.first == "你好")
+        #expect(session.handle(.shiftBackspace) == Update(handled: true))
+        #expect(session.candidates?.words.contains("你好") == false)
+        #expect(session.composition?.text == "ni hao", "the input stays")
+    }
+
+    @Test func frequencyOptionsReachTheEngine() {
+        var prefs = Preferences()
+        prefs.frequencyMode = .linear
+        prefs.frequencyTriggerCount = 3
+        prefs.frequencyLinearStep = 20
+        let frequency = EngineOptions.make(prefs)["frequency"] as? [String: Any]
+        #expect(frequency?["mode"] as? String == "linear")
+        #expect(frequency?["trigger_count"] as? Int == 3)
+        #expect(frequency?["linear_step"] as? Int == 10, "clamped to the engine's range")
     }
 
     @Test func caretMapsThroughSeparators() {

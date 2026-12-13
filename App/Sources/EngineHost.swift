@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import OSLog
 import YuanpinCore
 
@@ -8,9 +8,28 @@ extension Notification.Name {
     static let preferencesDidChange = Notification.Name("app.yuanpin.preferencesDidChange")
 }
 
-/// Owns the single engine session shared by every client, and the persisted preferences.
+/// Owns the persisted preferences and, in the input method process, the engine session shared
+/// by every client.
+///
+/// Settings runs as a second process of the same app (so typing in its fields can use Yuanpin
+/// itself). Both share the preferences domain and talk through distributed notifications:
+/// preference changes are announced both ways, and a dictionary edit that finds the data busy
+/// asks the input method to release its sessions for the moment.
 final class EngineHost {
     static let shared = EngineHost()
+
+    private enum Signal: String {
+        /// Preferences were saved by the other process.
+        case preferences = "app.yuanpin.preferences"
+        /// Settings needs the dictionary to itself; the input method closes its sessions…
+        case release = "app.yuanpin.release"
+        /// …and says so.
+        case released = "app.yuanpin.released"
+        /// The dictionary changed or is free again: reopen sessions (and reload quick phrases).
+        case reload = "app.yuanpin.reload"
+
+        var name: Notification.Name { Notification.Name(rawValue) }
+    }
 
     private static let preferencesKey = "preferences"
     private(set) var session: InputSession?
@@ -24,21 +43,29 @@ final class EngineHost {
 
     let paths: Engine.Paths
     let contentID: String
+    /// True in the input method process once IMK activates it; Settings never opens sessions.
+    private var servesInput = false
+    private var applyingRemoteChange = false
+    private var releaseAcknowledged = false
+    private var reacquireTimer: Timer?
+    private let sender = String(getpid())
 
     var preferences: Preferences {
         didSet {
             guard preferences != oldValue else { return }
-            if let data = try? JSONEncoder().encode(preferences) {
-                UserDefaults.standard.set(data, forKey: Self.preferencesKey)
+            if !applyingRemoteChange {
+                if let data = try? JSONEncoder().encode(preferences) {
+                    UserDefaults.standard.set(data, forKey: Self.preferencesKey)
+                }
+                post(.preferences)
             }
-            rebuild()
+            if servesInput { rebuild() }
             NotificationCenter.default.post(name: .preferencesDidChange, object: self)
         }
     }
 
     private init() {
-        preferences = UserDefaults.standard.data(forKey: Self.preferencesKey)
-            .flatMap { try? JSONDecoder().decode(Preferences.self, from: $0) } ?? Preferences()
+        preferences = Self.savedPreferences()
         let fm = FileManager.default
         let dictionary = Bundle.main.resourceURL!.appendingPathComponent("Dictionary")
         contentID = (try? String(contentsOf: dictionary.appendingPathComponent("content-id"), encoding: .utf8))?
@@ -48,14 +75,54 @@ final class EngineHost {
             userData: fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Yuanpin"),
             cache: fm.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("app.yuanpin.inputmethod.Yuanpin")
         )
+        for signal in [Signal.preferences, .release, .released, .reload] {
+            DistributedNotificationCenter.default().addObserver(forName: signal.name, object: nil, queue: .main) { [weak self] note in
+                guard let self, note.object as? String != self.sender else { return }
+                self.received(signal)
+            }
+        }
+    }
+
+    private static func savedPreferences() -> Preferences {
+        UserDefaults.standard.data(forKey: preferencesKey)
+            .flatMap { try? JSONDecoder().decode(Preferences.self, from: $0) } ?? Preferences()
     }
 
     func start() {
+        servesInput = true
         if session == nil { rebuild() }
     }
 
     func shutdown() {
         session = nil
+    }
+
+    // MARK: Cross-process signals
+
+    private func post(_ signal: Signal) {
+        DistributedNotificationCenter.default().postNotificationName(signal.name, object: sender, userInfo: nil, deliverImmediately: true)
+    }
+
+    private func received(_ signal: Signal) {
+        switch signal {
+        case .preferences:
+            applyingRemoteChange = true
+            preferences = Self.savedPreferences()
+            applyingRemoteChange = false
+        case .release:
+            guard servesInput else { return }
+            session = nil
+            Engine.flushLearning()
+            post(.released)
+            // If Settings never says it is done (it quit mid-edit), take the data back anyway.
+            reacquireTimer?.invalidate()
+            reacquireTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: false) { [weak self] _ in self?.rebuild() }
+        case .released:
+            releaseAcknowledged = true
+        case .reload:
+            guard servesInput else { return }
+            rebuild()
+        }
     }
 
     // MARK: Personal dictionary
@@ -64,23 +131,39 @@ final class EngineHost {
         try Engine.userWords(paths: paths, contentID: contentID)
     }
 
-    func remove(_ word: Engine.UserWord) throws {
-        try withSessionsClosed { try Engine.remove(word, paths: paths, contentID: contentID) }
+    func edit(previous: Engine.UserWord?, replacement: Engine.UserWord?) throws {
+        try maintain { try Engine.edit(previous: previous, replacement: replacement, paths: paths, contentID: contentID) }
     }
 
     func resetLearning() throws {
-        try withSessionsClosed { try Engine.resetLearning(paths: paths, contentID: contentID) }
+        try maintain { try Engine.resetLearning(paths: paths, contentID: contentID) }
     }
 
-    /// Dictionary maintenance needs exclusive access, so the sessions close around it.
-    private func withSessionsClosed(_ body: () throws -> Void) throws {
-        session = nil
-        Engine.flushLearning()
-        defer { rebuild() }
-        try body()
+    /// Dictionary maintenance needs the data to itself. In the input method process the sessions
+    /// close around it; from Settings, a busy answer asks the input method to let go first.
+    private func maintain(_ body: () throws -> Void) throws {
+        if servesInput {
+            session = nil
+            Engine.flushLearning()
+            defer { rebuild() }
+            return try body()
+        }
+        defer { post(.reload) }
+        do {
+            try body()
+        } catch let failure as Engine.Failure where failure.isBusy {
+            releaseAcknowledged = false
+            post(.release)
+            let deadline = Date().addingTimeInterval(2)
+            while !releaseAcknowledged, Date() < deadline {
+                RunLoop.main.run(mode: .default, before: Date().addingTimeInterval(0.02))
+            }
+            try body()
+        }
     }
 
     private func rebuild() {
+        reacquireTimer?.invalidate()
         session = nil
         do {
             let start = Date()
@@ -88,10 +171,35 @@ final class EngineHost {
             let session = InputSession(engine: engine, preferences: preferences)
             session.tables = tables
             session.chaizi = try? ChaiziLookup(paths: paths, contentID: contentID)
+            session.quickPhrases = quickPhrases()
             self.session = session
             log.info("engine \(Engine.version, privacy: .public) ready in \(Date().timeIntervalSince(start), privacy: .public)s")
         } catch {
             log.error("engine failed to start: \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    private func quickPhrases() -> [String: [String]] {
+        let words = (try? userWords()) ?? []
+        return Dictionary(grouping: words.filter { $0.kind == "quick_phrase" }, by: \.key).mapValues { $0.map(\.value) }
+    }
+}
+
+/// Opens Settings as its own process (`--settings`), or brings an open one forward.
+enum SettingsLauncher {
+    static func open() {
+        let me = ProcessInfo.processInfo.processIdentifier
+        if let running = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
+            .first(where: { $0.processIdentifier != me }) {
+            running.activate()
+            return
+        }
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.arguments = ["--settings"]
+        configuration.createsNewApplicationInstance = true
+        configuration.activates = true
+        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: configuration) { _, error in
+            if let error { log.error("settings failed to open: \(String(describing: error), privacy: .public)") }
         }
     }
 }

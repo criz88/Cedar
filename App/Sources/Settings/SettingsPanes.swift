@@ -48,10 +48,14 @@ struct GeneralPane: View {
                     Toggle("Show typed keys instead of pinyin", isOn: model.binding(\.shuangpinShowsKeys))
                 }
             }
-            Section {
-                Toggle(isOn: model.binding(\.halfWidthPunctuation)) {
-                    Text("Use halfwidth punctuation")
-                    Text("Shortcut: ⌥⇧H")
+            Section("Typing") {
+                Toggle(isOn: model.binding(\.sentenceCorrection)) {
+                    Text("Correct sentences word by word")
+                    Text("While typing, ← and → pick a word in the converted sentence to replace. Return enters the sentence.")
+                }
+                Toggle(isOn: model.binding(\.forgetWordShortcut)) {
+                    Text("Forget words with ⇧⌫")
+                    Text("Removes the highlighted candidate: a learned word is deleted, a dictionary word no longer appears.")
                 }
             }
             Section("Candidate window") {
@@ -77,6 +81,10 @@ struct CandidatesPane: View {
                 Toggle(isOn: model.binding(\.emojiCandidates)) {
                     Text("Emoji")
                     Text("Typing nihao also offers 👋.")
+                }
+                Toggle(isOn: model.binding(\.symbolCandidates)) {
+                    Text("Symbols")
+                    Text("Typing duihao offers ✓, jiantou offers →.")
                 }
                 Toggle(isOn: model.binding(\.dateTimeCandidates)) {
                     Text("Date and time")
@@ -129,6 +137,18 @@ struct LearningPane: View {
                 Picker("Adjust word frequency", selection: model.binding(\.frequencyMode)) {
                     ForEach(Preferences.FrequencyMode.offered, id: \.self) { Text($0.title).tag($0) }
                 }
+                if model.preferences.frequencyMode == .linear {
+                    Stepper(value: model.binding(\.frequencyLinearStep), in: 1...10) {
+                        Text("Places moved per pick: \(model.preferences.frequencyLinearStep)")
+                    }
+                }
+                if model.preferences.frequencyMode != .disabled {
+                    Stepper(value: model.binding(\.frequencyTriggerCount), in: 1...10) {
+                        Text("Picks before a word moves: \(model.preferences.frequencyTriggerCount)")
+                    }
+                }
+            }
+            Section {
                 Toggle(isOn: model.binding(\.learning)) {
                     Text("Learn new words")
                     Text("Remember sentences and words you pick that are not in the dictionary.")
@@ -137,6 +157,87 @@ struct LearningPane: View {
                     Text("Learn word combinations")
                     Text("Rank words by what you usually type next to them.")
                 }
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+/// Half-width mode, the quotation-mark style, and a replacement for any Chinese punctuation mark.
+struct PunctuationPane: View {
+    @EnvironmentObject var model: SettingsModel
+
+    private enum QuoteStyle: Hashable { case curly, corner, custom }
+
+    private var quoteStyle: Binding<QuoteStyle> {
+        Binding(
+            get: {
+                let overrides = model.preferences.punctuationOverrides
+                let quotes = Preferences.cornerQuotes.keys
+                if quotes.allSatisfy({ overrides[$0] == nil }) { return .curly }
+                if quotes.allSatisfy({ overrides[$0] == Preferences.cornerQuotes[$0] }) { return .corner }
+                return .custom
+            },
+            set: { style in
+                var overrides = EngineHost.shared.preferences.punctuationOverrides
+                for (curly, corner) in Preferences.cornerQuotes {
+                    overrides[curly] = style == .corner ? corner : nil
+                }
+                EngineHost.shared.preferences.punctuationOverrides = overrides
+            }
+        )
+    }
+
+    private func replacement(for output: String) -> Binding<String> {
+        Binding(
+            get: { model.preferences.punctuationOverrides[output] ?? "" },
+            set: { text in
+                var overrides = EngineHost.shared.preferences.punctuationOverrides
+                overrides[output] = text.isEmpty || text == output ? nil : text
+                EngineHost.shared.preferences.punctuationOverrides = overrides
+            }
+        )
+    }
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle(isOn: model.binding(\.halfWidthPunctuation)) {
+                    Text("Use halfwidth punctuation")
+                    Text("Shortcut: ⌥⇧H")
+                }
+                Picker("Quotation marks", selection: quoteStyle) {
+                    Text(verbatim: "“ ” ‘ ’").tag(QuoteStyle.curly)
+                    Text(verbatim: "「 」『 』").tag(QuoteStyle.corner)
+                    if quoteStyle.wrappedValue == .custom { Text("Custom").tag(QuoteStyle.custom) }
+                }
+            }
+            Section {
+                ForEach(Array(Preferences.punctuation.enumerated()), id: \.offset) { _, mark in
+                    LabeledContent {
+                        TextField("", text: replacement(for: mark.output), prompt: Text(verbatim: mark.output))
+                            .labelsHidden()
+                            .textFieldStyle(.roundedBorder)
+                            .multilineTextAlignment(.center)
+                            .frame(width: 90)
+                    } label: {
+                        HStack(spacing: 12) {
+                            Text(verbatim: mark.output).frame(minWidth: 28, alignment: .leading)
+                            Text(verbatim: mark.key)
+                                .font(.callout.monospaced())
+                                .foregroundStyle(.secondary)
+                                .padding(.horizontal, 6)
+                                .background(.quaternary, in: RoundedRectangle(cornerRadius: 4))
+                        }
+                    }
+                }
+                Button("Restore Defaults") { EngineHost.shared.preferences.punctuationOverrides = [:] }
+                    .disabled(model.preferences.punctuationOverrides.isEmpty)
+            } header: {
+                Text("Replacements")
+            } footer: {
+                Text("Type what a key should produce instead. Leave a field empty to keep the standard mark.")
+                    .foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)
@@ -159,8 +260,7 @@ extension Preferences.Layout {
 }
 
 extension Preferences.FrequencyMode {
-    /// `linear` with its default step behaves like `promote` without the cap; not worth a choice.
-    static let offered: [Self] = [.disabled, .promote, .halve, .pin]
+    static let offered: [Self] = [.disabled, .promote, .linear, .halve, .pin]
 
     var title: String {
         switch self {
@@ -168,7 +268,7 @@ extension Preferences.FrequencyMode {
         case .promote: String(localized: "Move up one place each time")
         case .halve: String(localized: "Move halfway to the top")
         case .pin: String(localized: "Move straight to the top")
-        case .linear: String(localized: "Move up step by step")
+        case .linear: String(localized: "Move up a set number of places")
         }
     }
 }

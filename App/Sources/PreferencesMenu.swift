@@ -7,9 +7,10 @@ enum PreferencesMenu {
     private enum Tag: Int {
         case halfWidth = 1
         case settings = 2
+        case forget = 3
     }
 
-    static func make(target: AnyObject, action: Selector) -> NSMenu {
+    static func make(target: AnyObject, action: Selector, canForget: Bool) -> NSMenu {
         let menu = NSMenu()
         func item(_ title: String, _ tag: Tag) -> NSMenuItem {
             let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
@@ -22,16 +23,27 @@ enum PreferencesMenu {
         halfWidth.keyEquivalent = "h"
         halfWidth.keyEquivalentModifierMask = [.option, .shift]
         menu.addItem(halfWidth)
+        if EngineHost.shared.preferences.forgetWordShortcut {
+            // As macOS Pinyin's Forget Selected Word: the shortcut is shown, the key does the work.
+            let forget = item(String(localized: "Forget Selected Word"), .forget)
+            forget.keyEquivalent = "\u{8}"
+            forget.keyEquivalentModifierMask = [.shift]
+            forget.isEnabled = canForget
+            menu.autoenablesItems = false
+            menu.addItem(forget)
+        }
         menu.addItem(.separator())
         menu.addItem(item(String(localized: "Open Yuanpin Settings…"), .settings))
         return menu
     }
 
+    static func isForget(_ item: NSMenuItem) -> Bool { item.tag == Tag.forget.rawValue }
+
     static func apply(_ item: NSMenuItem) {
         switch Tag(rawValue: item.tag) {
         case .halfWidth: EngineHost.shared.preferences.halfWidthPunctuation.toggle()
-        case .settings: SettingsWindowController.shared.show()
-        case nil: break
+        case .settings: SettingsLauncher.open()
+        case .forget, nil: break
         }
     }
 }

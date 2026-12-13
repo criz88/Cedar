@@ -5,9 +5,8 @@ import YuanpinCore
 /// Yuanpin Settings, laid out like System Settings: a sidebar of sections and a detail area.
 ///
 /// The window is AppKit (split view, sidebar, menus, lists); simple option pages are SwiftUI
-/// grouped forms, the only way to get System Settings' grouped look. While it is open the IME
-/// process behaves like an app — Dock icon, menu bar with About — and goes back to the background
-/// when it closes.
+/// grouped forms, the only way to get System Settings' grouped look. It runs in its own process
+/// (`--settings`), a regular app with a Dock icon and menu bar, quitting when the window closes.
 final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSToolbarDelegate {
     static let shared = SettingsWindowController()
     static let size = NSSize(width: 720, height: 540)
@@ -23,9 +22,11 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTo
     static let sections: [Section] = [
         Section(title: String(localized: "General"), icon: "Settings01", color: .systemGray) { form(GeneralPane()) },
         Section(title: String(localized: "Candidates"), icon: "AlphabetChinese", color: .systemBlue) { form(CandidatesPane()) },
+        Section(title: String(localized: "Punctuation"), icon: "QuoteDown", color: .systemIndigo) { form(PunctuationPane()) },
         Section(title: String(localized: "Fuzzy Pinyin"), icon: "Ear", color: .systemOrange) { form(FuzzyPinyinPane()) },
         Section(title: String(localized: "Learning"), icon: "Books01", color: .systemGreen) { form(LearningPane()) },
-        Section(title: String(localized: "Learned words"), icon: "BookOpen01", color: .systemTeal) { LearnedWordsViewController() },
+        Section(title: String(localized: "Words"), icon: "BookOpen01", color: .systemTeal) { UserWordsViewController(kind: .words) },
+        Section(title: String(localized: "Quick Phrases"), icon: "Flash", color: .systemPink) { UserWordsViewController(kind: .quickPhrases) },
     ]
 
     private static func form(_ view: some View) -> NSViewController {
@@ -101,10 +102,6 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTo
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] { [.sidebarTrackingSeparator] }
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] { [.sidebarTrackingSeparator] }
 
-    func windowWillClose(_ notification: Notification) {
-        // Back to a background input method: no Dock icon, no menu bar.
-        DispatchQueue.main.async { NSApp.setActivationPolicy(.accessory) }
-    }
 }
 
 /// Hosts one section's controller at a time; each is built on first use and kept. Panes fill the
@@ -227,8 +224,8 @@ private final class SidebarViewController: NSViewController, NSTableViewDataSour
     }
 }
 
-/// The menu bar while Settings is open: About, Hide, Edit, Window, and ⌘Q closing Settings
-/// (the input method itself keeps running).
+/// The Settings app's menu bar: About, Hide, Edit, Window, Quit (the input method, a separate
+/// process, keeps running).
 enum AppMenu {
     private static var installed = false
 
@@ -246,7 +243,7 @@ enum AppMenu {
         others.keyEquivalentModifierMask = [.command, .option]
         app.addItem(withTitle: String(localized: "Show All"), action: #selector(NSApplication.unhideAllApplications(_:)), keyEquivalent: "")
         app.addItem(.separator())
-        app.addItem(withTitle: String(localized: "Quit Settings"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "q")
+        app.addItem(withTitle: String(localized: "Quit Settings"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         main.addItem(submenu(app))
 
         let edit = NSMenu(title: String(localized: "Edit"))

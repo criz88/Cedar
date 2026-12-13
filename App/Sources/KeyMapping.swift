@@ -10,7 +10,7 @@ extension Key {
         case kVK_Return, kVK_ANSI_KeypadEnter: self = .enter(shift: shift)
         case kVK_Tab: self = .tab(shift: shift)
         case kVK_Space: self = .space
-        case kVK_Delete: self = .backspace
+        case kVK_Delete: self = shift ? .shiftBackspace : .backspace
         case kVK_ForwardDelete: self = .forwardDelete
         case kVK_Escape: self = .escape
         case kVK_LeftArrow: self = .left

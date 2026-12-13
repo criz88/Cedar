@@ -21,6 +21,8 @@ public final class Engine {
         public let status: Int32
         public let message: String
         public var description: String { "\(step) failed (\(status)): \(message)" }
+        /// Another session holds the data (dictionary edits need it to themselves).
+        public var isBusy: Bool { status == MSIME_ENGINE_BUSY }
     }
 
     public struct Result: Equatable, Sendable {
@@ -46,6 +48,8 @@ public final class Engine {
         public var editingText = ""
         public var caretByte = 0
         public var conversion = ""
+        /// While correcting a sentence: the characters of `conversion` the candidates replace.
+        public var conversionFocus: Range<Int> = 0..<0
         public var spellingSymbols = ""
 
         public var isComposing: Bool { !editingText.isEmpty || (candidateCount > 0 && !isPrediction) }
@@ -64,6 +68,7 @@ public final class Engine {
 
     public enum Command: UInt32 {
         case backspace = 0
+        case commitCandidate = 1
         case commitRaw = 2
         case cancel = 3
         case moveLeft = 4
@@ -71,6 +76,8 @@ public final class Engine {
         case moveHome = 6
         case moveEnd = 7
         case deleteForward = 8
+        case conversionLeft = 12
+        case conversionRight = 13
         case commitRawWithoutLearning = 14
     }
 
@@ -158,12 +165,45 @@ public final class Engine {
 
     // MARK: Personal dictionary (no session needed to list; editing needs every session closed)
 
+    /// Checks an entry as adding it would and returns it normalised (`NI HAO` → `ni'hao`), or
+    /// throws with the engine's reason, which is fit to show (in English).
+    public static func validate(_ word: UserWord) throws -> UserWord {
+        let json = try JSONEncoder().encode(word)
+        var out: UnsafeMutablePointer<CChar>?
+        let status = json.withUnsafeBytes { raw in
+            msime_engine_user_dict_validate(raw.baseAddress?.assumingMemoryBound(to: CChar.self), raw.count, &out)
+        }
+        try check("user_dict_validate", status)
+        defer { msime_engine_string_free(out) }
+        return try JSONDecoder().decode(UserWord.self, from: Data(String(cString: out!).utf8))
+    }
+
+    /// Adds `replacement`, deletes `previous`, or replaces one with the other. Fails with
+    /// `MSIME_ENGINE_BUSY` while any session on these paths is open.
+    public static func edit(previous: UserWord?, replacement: UserWord?, paths: Paths, contentID: String) throws {
+        let dictionaries = try prepareRuntime(paths: paths, contentID: contentID)
+        struct Edit: Encodable { var previous: UserWord?; var replacement: UserWord? }
+        let json = try JSONEncoder().encode(Edit(previous: previous, replacement: replacement))
+        try withPaths(paths, dictionaries: dictionaries) { cPaths in
+            try json.withUnsafeBytes { raw in
+                try check("user_dict_edit", msime_engine_user_dict_edit(&cPaths, raw.baseAddress?.assumingMemoryBound(to: CChar.self), raw.count))
+            }
+        }
+    }
+
     /// A word the user added or the engine learned as new.
     public struct UserWord: Codable, Equatable, Hashable, Sendable {
         public var kind: String
         public var key: String
         public var value: String
         public var weight: Int?
+
+        public init(kind: String, key: String, value: String, weight: Int? = nil) {
+            self.kind = kind
+            self.key = key
+            self.value = value
+            self.weight = weight
+        }
     }
 
     private struct UserWordPage: Decodable {
@@ -188,14 +228,7 @@ public final class Engine {
 
     /// Fails with `MSIME_ENGINE_BUSY` while any session on these paths is open.
     public static func remove(_ word: UserWord, paths: Paths, contentID: String) throws {
-        let dictionaries = try prepareRuntime(paths: paths, contentID: contentID)
-        struct Edit: Encodable { var previous: UserWord; var replacement: UserWord? }
-        let json = try JSONEncoder().encode(Edit(previous: word, replacement: nil))
-        try withPaths(paths, dictionaries: dictionaries) { cPaths in
-            try json.withUnsafeBytes { raw in
-                try check("user_dict_edit", msime_engine_user_dict_edit(&cPaths, raw.baseAddress?.assumingMemoryBound(to: CChar.self), raw.count))
-            }
-        }
+        try edit(previous: word, replacement: nil, paths: paths, contentID: contentID)
     }
 
     /// Forgets everything learned: restores the shipped dictionaries and clears the learning log.
@@ -235,6 +268,11 @@ public final class Engine {
         call { msime_engine_finish(session, revision, UInt32(index), $0) }
     }
 
+    /// Forgets row `index`: a personal word is deleted, a shipped word stops appearing.
+    public func remove(_ index: Int, revision: UInt64) -> Result {
+        call { msime_engine_remove(session, revision, UInt32(index), $0) }
+    }
+
     /// Asks the engine for the rest of a deliberately short candidate list. Returns whether it grew.
     public func expandCandidates() -> Bool {
         var grew: UInt32 = 0
@@ -270,6 +308,7 @@ public final class Engine {
             editingText: Self.string(s.editing_text),
             caretByte: Int(s.caret_byte),
             conversion: Self.string(s.conversion),
+            conversionFocus: Int(s.conversion_focus_start_scalar)..<Int(max(s.conversion_focus_start_scalar, s.conversion_focus_end_scalar)),
             spellingSymbols: Self.string(s.spelling_symbols)
         )
     }

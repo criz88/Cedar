@@ -42,8 +42,31 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var personalContext = true
     /// Candidate text size in points.
     public var candidateFontSize: Double = 16
+    /// Symbols among the candidates (duihao → ✓, jiantou → →).
+    public var symbolCandidates = true
+    /// How many picks before a word moves up (engine `frequency.trigger_count`, 1–10).
+    public var frequencyTriggerCount = 1
+    /// Places a word moves up per pick in `.linear` mode (1–10).
+    public var frequencyLinearStep = 1
+    /// ←/→ walk the converted sentence word by word to correct it, instead of the pinyin letters.
+    public var sentenceCorrection = false
+    /// ⇧⌫ forgets the highlighted candidate (macOS Pinyin: Forget Selected Word).
+    public var forgetWordShortcut = true
+    /// Chinese punctuation output → what to type instead (“ → 「). Keys are the engine's defaults.
+    public var punctuationOverrides: [String: String] = [:]
 
     public init() {}
+
+    /// Every Chinese punctuation mark the keyboard types, with its key, in keyboard order.
+    public static let punctuation: [(key: String, output: String)] = [
+        (",", "，"), (".", "。"), (";", "；"), (":", "："), ("?", "？"), ("!", "！"),
+        ("\"", "“"), ("\"", "”"), ("'", "‘"), ("'", "’"), ("(", "（"), (")", "）"),
+        ("[", "【"), ("]", "】"), ("<", "《"), (">", "》"), ("{", "「"), ("}", "」"),
+        ("\\", "、"), ("^", "……"), ("_", "——"), ("$", "￥"), ("`", "·"),
+    ]
+
+    /// The quotation-mark presets: curly (the default) and corner brackets.
+    public static let cornerQuotes = ["“": "「", "”": "」", "‘": "『", "’": "』"]
 
     public static let allFuzzyRules = ["z_zh", "c_ch", "s_sh", "n_l", "f_h", "r_l", "an_ang", "en_eng", "in_ing", "ian_iang", "uan_uang"]
     public static let fontSizes: [Double] = [14, 16, 18, 24, 36]
@@ -68,6 +91,12 @@ public struct Preferences: Codable, Equatable, Sendable {
         learning = try c.decodeIfPresent(Bool.self, forKey: .learning) ?? d.learning
         personalContext = try c.decodeIfPresent(Bool.self, forKey: .personalContext) ?? d.personalContext
         candidateFontSize = try c.decodeIfPresent(Double.self, forKey: .candidateFontSize) ?? d.candidateFontSize
+        symbolCandidates = try c.decodeIfPresent(Bool.self, forKey: .symbolCandidates) ?? d.symbolCandidates
+        frequencyTriggerCount = try c.decodeIfPresent(Int.self, forKey: .frequencyTriggerCount) ?? d.frequencyTriggerCount
+        frequencyLinearStep = try c.decodeIfPresent(Int.self, forKey: .frequencyLinearStep) ?? d.frequencyLinearStep
+        sentenceCorrection = try c.decodeIfPresent(Bool.self, forKey: .sentenceCorrection) ?? d.sentenceCorrection
+        forgetWordShortcut = try c.decodeIfPresent(Bool.self, forKey: .forgetWordShortcut) ?? d.forgetWordShortcut
+        punctuationOverrides = try c.decodeIfPresent([String: String].self, forKey: .punctuationOverrides) ?? d.punctuationOverrides
     }
 }
 
@@ -82,7 +111,11 @@ public enum EngineOptions {
             // About one collapsed row of the system candidate window.
             "first_page_rows": 6,
             "next_word_prediction": prefs.nextWordPrediction,
-            "frequency": ["mode": prefs.frequencyMode.rawValue],
+            "frequency": [
+                "mode": prefs.frequencyMode.rawValue,
+                "trigger_count": min(max(prefs.frequencyTriggerCount, 1), 10),
+                "linear_step": min(max(prefs.frequencyLinearStep, 1), 10),
+            ],
             "learning": prefs.learning,
             "personal_context": prefs.personalContext,
             "punctuation": [
@@ -91,7 +124,7 @@ public enum EngineOptions {
                 "lock": prefs.halfWidthPunctuation ? "ascii" : "follow",
             ],
             "english": ["mixed_candidates": prefs.englishCandidates],
-            "expressive": ["emoji_candidates": prefs.emojiCandidates],
+            "expressive": ["emoji_candidates": prefs.emojiCandidates, "symbol_candidates": prefs.symbolCandidates],
             // Shift+letter starts a composition with the capital, so GitHub or Hello can be typed
             // and offered as words; every Shift+letter mode (U, T, E, …) stays off: no hidden modes.
             "local_modes": [

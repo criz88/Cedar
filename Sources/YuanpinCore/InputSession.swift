@@ -8,6 +8,8 @@ public enum Key: Equatable, Sendable {
     case enter(shift: Bool)
     case escape
     case backspace
+    /// ⇧⌫: forget the highlighted candidate.
+    case shiftBackspace
     case forwardDelete
     case left, right, up, down
     case tab(shift: Bool)
@@ -20,6 +22,14 @@ public struct Composition: Equatable, Sendable {
     public var text: String
     /// Caret offset in UTF-16 units, as `NSRange` expects.
     public var caret: Int
+    /// While correcting a sentence: the part the candidates would replace, in UTF-16 units.
+    public var focus: Range<Int>?
+
+    public init(text: String, caret: Int, focus: Range<Int>? = nil) {
+        self.text = text
+        self.caret = caret
+        self.focus = focus
+    }
 }
 
 /// The candidates the window should show. `id` changes whenever the list does, and only then.
@@ -98,6 +108,8 @@ public final class InputSession {
     /// Data for the 部首 / 笔画 / 表情 modes, and the 拆字 lookup. Modes without them list nothing.
     public var tables: SortingTables?
     public var chaizi: ChaiziLookup?
+    /// The user's quick phrases (`dz` → an address), offered first when the input is exactly a key.
+    public var quickPhrases: [String: [String]] = [:]
 
     /// The expanded window's ranking mode. Picking another mode replaces the list; typing on resets it.
     public var sortingMode: SortingMode = .frequency {
@@ -119,8 +131,18 @@ public final class InputSession {
     /// Next-word suggestions after a commit: shown, but only an explicit pick commits them.
     public var isPredicting: Bool { state.candidateCount > 0 && state.isPrediction }
 
+    /// Correcting a converted sentence word by word (←/→ with `sentenceCorrection`).
+    private var isCorrecting: Bool { !state.conversion.isEmpty }
+
     public var composition: Composition? {
         guard !state.editingText.isEmpty else { return nil }
+        if isCorrecting {
+            let scalars = Array(state.conversion.unicodeScalars)
+            func utf16(_ n: Int) -> Int { scalars.prefix(min(n, scalars.count)).reduce(0) { $0 + $1.utf16.count } }
+            let base = pickedPrefix.utf16.count
+            let focus = (base + utf16(state.conversionFocus.lowerBound))..<(base + utf16(state.conversionFocus.upperBound))
+            return Composition(text: pickedPrefix + state.conversion, caret: focus.lowerBound, focus: focus)
+        }
         let display = state.preedit.isEmpty ? state.editingText : state.preedit
         let text = display.replacingOccurrences(of: "'", with: " ")
         let caret = Self.caretInPreedit(editing: state.editingText, preedit: display, caretByte: state.caretByte)
@@ -135,7 +157,9 @@ public final class InputSession {
         let groups: [CandidateGroup]
         switch isPredicting ? .frequency : sortingMode {
         case .frequency:
-            groups = [CandidateGroup(title: nil, items: words.enumerated().map { CandidateItem(text: $1, engineIndex: $0) })]
+            let phrases = isCorrecting || isPredicting ? [] : quickPhrases[state.editingText.lowercased()] ?? []
+            groups = [CandidateGroup(title: nil, items: phrases.map { CandidateItem(text: $0, engineIndex: nil) }
+                + words.enumerated().map { CandidateItem(text: $1, engineIndex: $0) })]
         case .radical:
             groups = tables?.byRadical(words) ?? []
         case .stroke:
@@ -160,7 +184,8 @@ public final class InputSession {
     // MARK: Input
 
     public func handle(_ key: Key) -> Update {
-        if key == .escape, state.isComposing { pickedPrefix = "" }
+        // Esc while correcting only leaves the correction (the engine's first Esc).
+        if key == .escape, state.isComposing, !isCorrecting { pickedPrefix = "" }
         return finish(state.isComposing ? handleComposing(key) : handleIdle(key))
     }
 
@@ -174,6 +199,16 @@ public final class InputSession {
     public func select(index: Int) -> Update {
         guard hasCandidates || isPredicting, let item = item(at: index) else { return .consumed }
         return finish(Update(handled: true, commit: commit(item)))
+    }
+
+    /// Forgets the highlighted candidate (⇧⌫ or the input menu): a learned word is deleted, a
+    /// shipped one stops appearing. Returns whether anything was forgotten.
+    @discardableResult
+    public func forgetHighlighted() -> Bool {
+        guard hasCandidates, let index = item(at: highlightedIndex)?.engineIndex else { return false }
+        let result = engine.remove(index, revision: state.revision)
+        _ = apply(result)
+        return result.handled
     }
 
     /// Engine rows are committed through the engine (so it learns); emoji and 拆字 results replace
@@ -248,7 +283,7 @@ public final class InputSession {
             return .passThrough
         }
         let result = engine.keyPunct(ascii)
-        let commit = apply(result)
+        let commit = punctuated(apply(result))
         if result.handled { return Update(handled: true, commit: commit) }
         lastOutput = c
         return .passThrough
@@ -260,20 +295,29 @@ public final class InputSession {
             return handleComposingChar(c)
         case .space:
             if hasCandidates { return select(index: highlightedIndex) }
-            return Update(handled: true, commit: apply(engine.command(.commitRaw)))
+            // A corrected sentence with nothing left to replace: Space enters it.
+            return Update(handled: true, commit: apply(engine.command(isCorrecting ? .commitCandidate : .commitRaw)))
         case .enter(let shift):
+            // While correcting, Return enters the sentence as shown rather than the letters.
+            if isCorrecting { return Update(handled: true, commit: apply(engine.command(.commitCandidate))) }
             return Update(handled: true, commit: apply(engine.command(shift ? .commitRawWithoutLearning : .commitRaw)))
         case .escape:
             return Update(handled: true, commit: apply(engine.command(.cancel)))
         case .backspace:
             return Update(handled: true, commit: apply(engine.command(.backspace)))
+        case .shiftBackspace:
+            if preferences.forgetWordShortcut, forgetHighlighted() { return .consumed }
+            return Update(handled: true, commit: apply(engine.command(.backspace)))
         case .forwardDelete:
             return Update(handled: true, commit: apply(engine.command(.deleteForward)))
         case .left:
-            // On the first candidate, Left moves the caret inside the pinyin instead.
-            if hasCandidates, highlightedIndex != 0 { return navigate(.left) }
-            return Update(handled: true, commit: apply(engine.command(.moveLeft)))
+            // On the first candidate, Left moves the caret inside the pinyin instead — or, with
+            // sentence correction, steps back through the converted sentence.
+            if hasCandidates, highlightedIndex != 0, !isCorrecting { return navigate(.left) }
+            let correct = preferences.sentenceCorrection || isCorrecting
+            return Update(handled: true, commit: apply(engine.command(correct ? .conversionLeft : .moveLeft)))
         case .right:
+            if isCorrecting { return Update(handled: true, commit: apply(engine.command(.conversionRight))) }
             // Right walks the candidates only once the caret is at the end of the pinyin.
             if hasCandidates, state.caretByte >= state.editingText.utf8.count { return navigate(.right) }
             return Update(handled: true, commit: apply(engine.command(.moveRight)))
@@ -320,7 +364,7 @@ public final class InputSession {
             commit += item.engineIndex.map { apply(engine.finish(from: $0, revision: state.revision)) } ?? self.commit(item)
         }
         let result = engine.keyPunct(ascii)
-        commit += apply(result)
+        commit += punctuated(apply(result))
         if !result.handled {
             // ASCII punctuation (half-width mode, or keys without a Chinese form): the engine leaves
             // the composition alone, so end it ourselves and type the key as is.
@@ -332,6 +376,17 @@ public final class InputSession {
             commit.append(c)
         }
         return Update(handled: true, commit: commit)
+    }
+
+    /// Applies the user's punctuation replacements to text a punctuation key produced; the mark
+    /// is at its end (anything before it is the composition the key ended).
+    private func punctuated(_ text: String) -> String {
+        guard !preferences.punctuationOverrides.isEmpty else { return text }
+        for (output, replacement) in preferences.punctuationOverrides.sorted(by: { $0.key.count > $1.key.count })
+        where !output.isEmpty && text.hasSuffix(output) {
+            return String(text.dropLast(output.count)) + replacement
+        }
+        return text
     }
 
     private func navigate(_ command: CandidateCommand) -> Update {

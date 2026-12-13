@@ -1,6 +1,28 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Abbreviation": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "缩写"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "縮寫"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "縮寫"
+          }
+        }
+      }
+    },
     "About %@": {
       "localizations": {
         "zh-Hans": {
@@ -19,6 +41,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "關於%@"
+          }
+        }
+      }
+    },
+    "Add": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入"
           }
         }
       }
@@ -177,6 +221,28 @@
         }
       }
     },
+    "Correct sentences word by word": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "逐词修改整句"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "逐詞修改整句"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "逐詞修改整句"
+          }
+        }
+      }
+    },
     "Correct typing mistakes": {
       "localizations": {
         "zh-Hans": {
@@ -195,6 +261,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "修正拼寫錯誤"
+          }
+        }
+      }
+    },
+    "Custom": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自訂"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自訂"
           }
         }
       }
@@ -375,6 +463,50 @@
         }
       }
     },
+    "Forget Selected Word": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除所选的记忆字词"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刪除所選的記憶字詞"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刪除所選的記憶字詞"
+          }
+        }
+      }
+    },
+    "Forget words with ⇧⌫": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 ⇧⌫ 删除候选词"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 ⇧⌫ 刪除候選字"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 ⇧⌫ 刪除候選字"
+          }
+        }
+      }
+    },
     "Full Pinyin": {
       "localizations": {
         "zh-Hans": {
@@ -551,28 +683,6 @@
         }
       }
     },
-    "Learned words": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "学到的词"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已學習的詞"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已學習的詞語"
-          }
-        }
-      }
-    },
     "Learned words and word frequencies are removed. This cannot be undone.": {
       "localizations": {
         "zh-Hans": {
@@ -705,6 +815,28 @@
         }
       }
     },
+    "Move up a set number of places": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每次前移固定位数"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每次往前固定位數"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每次向前移固定位數"
+          }
+        }
+      }
+    },
     "Move up one place each time": {
       "localizations": {
         "zh-Hans": {
@@ -723,28 +855,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "每次向前移一位"
-          }
-        }
-      }
-    },
-    "Move up step by step": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "逐步前移"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "逐步往前"
-          }
-        },
-        "zh-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "逐步向前移"
           }
         }
       }
@@ -771,24 +881,46 @@
         }
       }
     },
-    "No learned words yet": {
+    "No quick phrases yet": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "还没有学到的词"
+            "value": "还没有快捷短语"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "尚未學到任何詞"
+            "value": "尚未有快速片語"
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "尚未學到任何詞語"
+            "value": "尚未有快速短語"
+          }
+        }
+      }
+    },
+    "No words yet": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有词"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未有詞"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未有詞語"
           }
         }
       }
@@ -837,6 +969,50 @@
         }
       }
     },
+    "Phrase": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "短语"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "片語"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "短語"
+          }
+        }
+      }
+    },
+    "Picks before a word moves: %lld": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选中几次后前移：%lld"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選取幾次後往前：%lld"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選取幾次後向前移：%lld"
+          }
+        }
+      }
+    },
     "Pinyin": {
       "localizations": {
         "zh-Hans": {
@@ -859,6 +1035,94 @@
         }
       }
     },
+    "Pinyin in full syllables, separated by spaces.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拼音写完整音节，用空格分开。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拼音寫完整音節，以空格分隔。"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拼音寫完整音節，以空格分隔。"
+          }
+        }
+      }
+    },
+    "Places moved per pick: %lld": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每次前移位数：%lld"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每次往前位數：%lld"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每次向前移位數：%lld"
+          }
+        }
+      }
+    },
+    "Punctuation": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标点"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "標點"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "標點"
+          }
+        }
+      }
+    },
+    "Quick Phrases": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快捷短语"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快速片語"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快速短語"
+          }
+        }
+      }
+    },
     "Quit Settings": {
       "localizations": {
         "zh-Hans": {
@@ -877,6 +1141,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "結束設定"
+          }
+        }
+      }
+    },
+    "Quotation marks": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "引号"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "引號"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "引號"
           }
         }
       }
@@ -969,6 +1255,50 @@
         }
       }
     },
+    "Removes the highlighted candidate: a learned word is deleted, a dictionary word no longer appears.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除高亮的候选词：学到的词会被删掉，词库里的词不再出现。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刪除反白的候選字：學到的詞會被刪除，詞庫中的詞不再出現。"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刪除反白的候選字：學到的詞語會被刪除，詞庫中的詞語不再出現。"
+          }
+        }
+      }
+    },
+    "Replacements": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "替换"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "替換"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "替換"
+          }
+        }
+      }
+    },
     "Reset Learning": {
       "localizations": {
         "zh-Hans": {
@@ -1031,6 +1361,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "要清除原拼學到的所有內容嗎？"
+          }
+        }
+      }
+    },
+    "Restore Defaults": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复默认"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回復預設值"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回復預設值"
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存储"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "儲存"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "儲存"
           }
         }
       }
@@ -1277,6 +1651,28 @@
         }
       }
     },
+    "Symbols": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "符号"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "符號"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "符號"
+          }
+        }
+      }
+    },
     "Treat these sounds as the same when matching what you type.": {
       "localizations": {
         "zh-Hans": {
@@ -1295,6 +1691,94 @@
           "stringUnit": {
             "state": "translated",
             "value": "配對輸入時把這些讀音視為相同。"
+          }
+        }
+      }
+    },
+    "Type the abbreviation while composing to get the phrase as the first candidate.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入缩写时，短语会作为第一个候选出现。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輸入縮寫時，片語會成為第一個候選字。"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輸入縮寫時，短語會成為第一個候選字。"
+          }
+        }
+      }
+    },
+    "Type what a key should produce instead. Leave a field empty to keep the standard mark.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "填写按键要输出的内容，留空则保持默认标点。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "填寫按鍵要輸出的內容，留空則保持預設標點。"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "填寫按鍵要輸出的內容，留空則保持預設標點。"
+          }
+        }
+      }
+    },
+    "Typing": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輸入"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輸入"
+          }
+        }
+      }
+    },
+    "Typing duihao offers ✓, jiantou offers →.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入 duihao 提供 ✓，输入 jiantou 提供 →。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輸入 duihao 提供 ✓，輸入 jiantou 提供 →。"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輸入 duihao 提供 ✓，輸入 jiantou 提供 →。"
           }
         }
       }
@@ -1431,6 +1915,28 @@
         }
       }
     },
+    "While typing, ← and → pick a word in the converted sentence to replace. Return enters the sentence.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入时用 ← 和 → 在转换好的句子里选择要替换的词，按回车输入整句。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輸入時用 ← 和 → 在轉換好的句子中選擇要替換的詞，按 Return 輸入整句。"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輸入時用 ← 和 → 在轉換好的句子中選擇要替換的詞語，按 Return 輸入整句。"
+          }
+        }
+      }
+    },
     "Window": {
       "localizations": {
         "zh-Hans": {
@@ -1471,6 +1977,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "詞語"
+          }
+        }
+      }
+    },
+    "Words": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "词库"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "詞庫"
+          }
+        },
+        "zh-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "詞庫"
           }
         }
       }

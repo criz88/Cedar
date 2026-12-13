@@ -12,7 +12,7 @@ import urllib.request
 from pathlib import Path
 
 VERSION = "4.4.0"
-ICONS = ["Settings01", "AlphabetChinese", "Ear", "Books01", "BookOpen01"]
+ICONS = ["Settings01", "AlphabetChinese", "QuoteDown", "Ear", "Books01", "BookOpen01", "Flash"]
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "App" / "Resources" / "Icons"
 

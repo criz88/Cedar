@@ -23,7 +23,7 @@ system Pinyin input method, while using the 水杉 (msime) engine for better con
 | `Sources/YuanpinCore/InputSession.swift` | Key handling: routing to the engine, which keys become candidate-window commands (mirrors the system Pinyin), smart punctuation. Platform independent and unit-tested. |
 | `Sources/YuanpinCore/Preferences.swift` | User settings and their mapping to engine session options. |
 | `Sources/YuanpinCore/Sorting.swift` | Sorting-bar modes: radical/stroke/emoji tables and the 拆字 lookup. |
-| `App/Sources/Settings/` | Settings, laid out like System Settings: AppKit shell (`SettingsWindowController`: split view, native unified toolbar with `displayMode = .iconOnly` (52pt like System Settings; with labels it is 66pt), fixed 720pt width, green button zooms to screen height (no full screen), sidebar icons centred under the close button, sidebar with coloured Hugeicons tiles, app menu with About while open) + SwiftUI grouped forms for option pages (`SettingsPanes`) + AppKit lists (`LearnedWordsViewController`). Don't put tables/lists inside a SwiftUI `Form`: they don't scroll. While open the process is `.regular` (Dock, menu bar); closing returns it to `.accessory`. |
+| `App/Sources/Settings/` | Settings, a separate process of the bundle (`Yuanpin --settings`, launched by `SettingsLauncher` from the input menu) so its text fields can use Yuanpin itself. Laid out like System Settings: AppKit shell (`SettingsWindowController`: split view, native unified toolbar with `displayMode = .iconOnly` (52pt like System Settings; with labels it is 66pt), fixed 720pt width, green button zooms to screen height (no full screen), sidebar icons centred under the close button, sidebar with coloured Hugeicons tiles, app menu with About while open) + SwiftUI grouped forms for option pages (`SettingsPanes`) + AppKit lists (`UserWordsViewController`: words and quick phrases, add/edit sheet validated by the engine). Don't put tables/lists inside a SwiftUI `Form`: they don't scroll. |
 | `App/Resources/Icons` | Hugeicons Free SVGs (MIT), exported by `scripts/make-icons.py` (pinned version). `App/Resources/AppIcon.icns` from `scripts/make-app-icon.swift`. |
 | `App/Resources/Localizable.xcstrings` | UI strings: English source, zh-Hans, zh-Hant (Taiwan), zh-HK. Input source names are in `*.lproj/InfoPlist.strings`. |
 | `App/Resources/Engine/msime-others.db` | Our emoji database for the engine (generated, committed). |
@@ -32,6 +32,22 @@ system Pinyin input method, while using the 水杉 (msime) engine for better con
 | `Tools/yuanpin-probe` | CLI to feed keys to the engine and print state. Use it to learn engine behaviour before coding against it. |
 | `scripts/` | `fetch-engine.sh` (vendor), `install.sh` (build + install + register), `input-source.swift` (TIS register/enable/select/status), `make-icon.swift` (menu icon). |
 | `project.yml` | XcodeGen spec. `Yuanpin.xcodeproj` is generated and not committed. |
+
+## Settings ⇄ input method
+
+Both processes share the preferences domain and `EngineHost`. Distributed notifications
+(`app.yuanpin.preferences` / `.release` / `.released` / `.reload`, object = sender pid) carry
+preference changes both ways and the dictionary lease: an edit from Settings that gets
+`MSIME_ENGINE_BUSY` asks the input method to close its sessions, retries, then asks it to reopen
+(which also reloads quick phrases). The input method takes the data back after 5 s regardless.
+
+Host-side features (not engine options): quick phrases (personal-dictionary `quick_phrase` entries,
+offered first when the input equals the key; the engine only uses them in its K mode),
+punctuation replacements (applied to the mark a punctuation key produced), ⇧⌫ / input menu
+"Forget Selected Word" (`msime_engine_remove`), sentence correction (←/→ send
+`CONVERSION_LEFT/RIGHT`; the marked text shows `state.conversion` with the focus selected; Space
+with no replacements and Return commit it). The engine's `punctuation.paired` does nothing on the
+key path (it is for hosts that auto-close brackets), so paired punctuation is not offered.
 
 ## Upstream engine
 

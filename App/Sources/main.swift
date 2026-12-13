@@ -14,10 +14,12 @@ if CommandLine.arguments.contains("--candidate-smoke") {
 
 let app = NSApplication.shared
 
-// `Yuanpin --settings [section]` opens just the settings window, for working on it without
-// switching input source.
+// `Yuanpin --settings [section]` is the Settings app: a separate process of this bundle, so its
+// text fields can be typed in with Yuanpin itself. The input menu launches it.
 if let flag = CommandLine.arguments.firstIndex(of: "--settings") {
     let section = CommandLine.arguments.dropFirst(flag + 1).first.flatMap { Int($0) }
+    let settingsDelegate = SettingsAppDelegate()
+    app.delegate = settingsDelegate
     DispatchQueue.main.async { SettingsWindowController.shared.show(section: section) }
     app.run()
     exit(0)

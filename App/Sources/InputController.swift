@@ -34,12 +34,14 @@ final class InputController: IMKInputController {
     }
 
     override func menu() -> NSMenu! {
-        PreferencesMenu.make(target: self, action: #selector(menuItemSelected(_:)))
+        PreferencesMenu.make(target: self, action: #selector(menuItemSelected(_:)),
+                             canForget: EngineHost.shared.session?.isComposing == true)
     }
 
     @objc private func menuItemSelected(_ sender: Any?) {
         let item = (sender as? [String: Any])?[kIMKCommandMenuItemName] as? NSMenuItem ?? sender as? NSMenuItem
         guard let item else { return }
+        if PreferencesMenu.isForget(item) { return handler.forgetHighlighted() }
         handler.commitRaw(to: nil)
         PreferencesMenu.apply(item)
     }
@@ -111,6 +113,12 @@ final class ClientHandler: CandidateWindowDelegate {
         return update.handled
     }
 
+    /// The input menu's Forget Selected Word (⇧⌫ is handled as a key by the session).
+    func forgetHighlighted() {
+        guard let session, let client = currentClient, session.forgetHighlighted() else { return }
+        render(Update(handled: true), client: client)
+    }
+
     func commitRaw(to client: (any IMKTextInput)?) {
         if let session, session.isPredicting {
             session.dismissPrediction()
@@ -129,10 +137,7 @@ final class ClientHandler: CandidateWindowDelegate {
         }
         let composition = session.composition
         if let composition, composition != shownComposition {
-            let range = NSRange(location: 0, length: composition.text.utf16.count)
-            let attributes = controller.mark(forStyle: kTSMHiliteSelectedRawText, at: range) as? [NSAttributedString.Key: Any]
-            let text = NSAttributedString(string: composition.text, attributes: attributes)
-            client.setMarkedText(text, selectionRange: NSRange(location: composition.caret, length: 0), replacementRange: notFound)
+            client.setMarkedText(markedText(composition), selectionRange: NSRange(location: composition.caret, length: 0), replacementRange: notFound)
         } else if composition == nil, shownComposition != nil {
             client.setMarkedText("", selectionRange: NSRange(location: 0, length: 0), replacementRange: notFound)
         }
@@ -143,6 +148,24 @@ final class ClientHandler: CandidateWindowDelegate {
         } else {
             window?.hide()
         }
+    }
+
+    /// Pinyin is marked as raw input. A sentence being corrected is converted text, with the part
+    /// the candidates would replace marked as selected, as the system shows clause conversion.
+    private func markedText(_ composition: Composition) -> NSAttributedString {
+        let text = NSMutableAttributedString(string: composition.text)
+        func mark(_ style: Int, _ range: NSRange) {
+            guard range.length > 0, let attributes = controller.mark(forStyle: style, at: range) as? [NSAttributedString.Key: Any] else { return }
+            text.addAttributes(attributes, range: range)
+        }
+        let all = NSRange(location: 0, length: text.length)
+        guard let focus = composition.focus else {
+            mark(kTSMHiliteSelectedRawText, all)
+            return text
+        }
+        mark(kTSMHiliteConvertedText, all)
+        mark(kTSMHiliteSelectedConvertedText, NSRange(location: focus.lowerBound, length: focus.count))
+        return text
     }
 
     private static func textBeforeCaret(_ client: any IMKTextInput) -> String? {
