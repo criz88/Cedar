@@ -1,6 +1,6 @@
 import AppKit
 import InputMethodKit
-import YuanpinCore
+import CedarCore
 
 protocol CandidateWindowDelegate: AnyObject {
     func candidateWindow(didHighlight index: Int)

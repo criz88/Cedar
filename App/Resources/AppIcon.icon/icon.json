@@ -1,0 +1,93 @@
+{
+  "fill" : {
+    "linear-gradient" : [
+      "extended-srgb:0.15686,0.16078,0.16471,1.00000",
+      "extended-srgb:0.06275,0.06667,0.07059,1.00000"
+    ]
+  },
+  "groups" : [
+    {
+      "blur-material" : 0.04,
+      "layers" : [
+        {
+          "glass" : true,
+          "image-name" : "canopy-upper.svg",
+          "name" : "Upper Canopy"
+        }
+      ],
+      "lighting" : "individual",
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.45
+      },
+      "specular" : true,
+      "translucency" : {
+        "enabled" : true,
+        "value" : 0.36
+      }
+    },
+    {
+      "blur-material" : 0.04,
+      "layers" : [
+        {
+          "glass" : true,
+          "image-name" : "canopy-lower.svg",
+          "name" : "Lower Canopy"
+        }
+      ],
+      "lighting" : "individual",
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.5
+      },
+      "specular" : true,
+      "translucency" : {
+        "enabled" : true,
+        "value" : 0.52
+      }
+    },
+    {
+      "layers" : [
+        {
+          "glass" : true,
+          "image-name" : "stem-left.svg",
+          "name" : "Stem"
+        }
+      ],
+      "lighting" : "individual",
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.48
+      },
+      "specular" : true,
+      "translucency" : {
+        "enabled" : false,
+        "value" : 0
+      }
+    },
+    {
+      "layers" : [
+        {
+          "glass" : true,
+          "image-name" : "base-right.svg",
+          "name" : "Base Right"
+        }
+      ],
+      "lighting" : "individual",
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.4
+      },
+      "specular" : true,
+      "translucency" : {
+        "enabled" : false,
+        "value" : 0
+      }
+    }
+  ],
+  "supported-platforms" : {
+    "squares" : [
+      "macOS"
+    ]
+  }
+}

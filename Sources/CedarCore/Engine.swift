@@ -82,7 +82,7 @@ public final class Engine {
         case commitRawWithoutLearning = 14
     }
 
-    /// The engine schemes Yuanpin's input modes use.
+    /// The engine schemes Cedar's input modes use.
     public enum Scheme: UInt32, CaseIterable, Sendable {
         case quanpin = 0, shuangpin = 1, wubi = 2, cantonese = 5, zhuyin = 6
 

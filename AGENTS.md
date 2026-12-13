@@ -1,6 +1,6 @@
 # AGENTS.md
 
-原拼 (Yuanpin) is a macOS Chinese input method whose goal is to behave and look exactly like the
+青杉 (Cedar) is a macOS Chinese input method whose goal is to behave and look exactly like the
 system Pinyin input method, while using the 水杉 (msime) engine for better conversion.
 
 ## Product rules
@@ -19,19 +19,19 @@ system Pinyin input method, while using the 水杉 (msime) engine for better con
 
 | Path | What |
 | --- | --- |
-| `Sources/YuanpinCore/Engine.swift` | Swift wrapper over the msime C ABI (`msime_engine.h`). Copies every borrowed string. |
-| `Sources/YuanpinCore/InputSession.swift` | Key handling: routing to the engine, which keys become candidate-window commands (mirrors the system Pinyin), smart punctuation. Platform independent and unit-tested. |
-| `Sources/YuanpinCore/Preferences.swift` | User settings and their mapping to engine session options. |
-| `Sources/YuanpinCore/Sorting.swift` | Sorting-bar modes: radical/stroke/emoji tables and the 拆字 lookup. |
-| `App/Sources/Settings/` | Settings, a separate process of the bundle (`Yuanpin --settings`, launched by `SettingsLauncher` from the input menu) so its text fields can use Yuanpin itself. Laid out like System Settings: AppKit shell (`SettingsWindowController`: split view, native unified toolbar with `displayMode = .iconOnly` (52pt like System Settings; with labels it is 66pt), fixed 720pt width, green button zooms to screen height (no full screen), sidebar icons centred under the close button, sidebar with coloured Hugeicons tiles, app menu with About while open) + SwiftUI grouped forms for option pages (`SettingsPanes`) + AppKit lists (`UserWordsViewController`: words and quick phrases, add/edit sheet validated by the engine). Don't put tables/lists inside a SwiftUI `Form`: they don't scroll. |
-| `App/Resources/Icons` | Hugeicons Free SVGs (MIT), exported by `scripts/make-icons.py` (pinned version). `App/Resources/AppIcon.icns` from `scripts/make-app-icon.swift`. |
+| `Sources/CedarCore/Engine.swift` | Swift wrapper over the msime C ABI (`msime_engine.h`). Copies every borrowed string. |
+| `Sources/CedarCore/InputSession.swift` | Key handling: routing to the engine, which keys become candidate-window commands (mirrors the system Pinyin), smart punctuation. Platform independent and unit-tested. |
+| `Sources/CedarCore/Preferences.swift` | User settings and their mapping to engine session options. |
+| `Sources/CedarCore/Sorting.swift` | Sorting-bar modes: radical/stroke/emoji tables and the 拆字 lookup. |
+| `App/Sources/Settings/` | Settings, a separate process of the bundle (`Cedar --settings`, launched by `SettingsLauncher` from the input menu) so its text fields can use Cedar itself. Laid out like System Settings: AppKit shell (`SettingsWindowController`: split view, native unified toolbar with `displayMode = .iconOnly` (52pt like System Settings; with labels it is 66pt), fixed 720pt width, green button zooms to screen height (no full screen), sidebar icons centred under the close button, sidebar with coloured Hugeicons tiles, app menu with About while open) + SwiftUI grouped forms for option pages (`SettingsPanes`) + AppKit lists (`UserWordsViewController`: words and quick phrases, add/edit sheet validated by the engine). Don't put tables/lists inside a SwiftUI `Form`: they don't scroll. |
+| `App/Resources/Icons` | Hugeicons Free SVGs (MIT), exported by `scripts/make-icons.py` (pinned version). `App/Resources/AppIcon.icon` (Icon Composer 27.2 Liquid Glass document, compiled by Xcode into `Assets.car` + `AppIcon.icns`) from `scripts/make-app-icon.swift`. |
 | `App/Resources/Localizable.xcstrings` | UI strings: English source, zh-Hans, zh-Hant (Taiwan), zh-HK. Input source names are in `*.lproj/InfoPlist.strings`. |
 | `App/Resources/Engine/msime-others.db` | Our emoji database for the engine (generated, committed). |
 | `App/Sources/` | InputMethodKit host: `InputController` (IMK entry), `ClientHandler` (marked text, commits), `CandidateWindow` (the system candidate window, see below), `IMKPrivate.h/.m` (private IMK declarations + exception guard), `PreferencesMenu` (input menu), `EngineHost` (shared session + persisted prefs), `CandidateSmokeTest` (`--candidate-smoke`). |
 | `Tools/imk-research` | Class/protocol dumpers and a selector symbolizer for shared-cache disassembly; how the system UI was found. |
-| `Tools/yuanpin-probe` | CLI to feed keys to the engine and print state. Use it to learn engine behaviour before coding against it. |
+| `Tools/cedar-probe` | CLI to feed keys to the engine and print state. Use it to learn engine behaviour before coding against it. |
 | `scripts/` | `fetch-engine.sh` (vendor), `install.sh` (build + install + register), `input-source.swift` (TIS register/enable/select/status), `make-icon.swift` (menu icon). |
-| `project.yml` | XcodeGen spec. `Yuanpin.xcodeproj` is generated and not committed. |
+| `project.yml` | XcodeGen spec. `Cedar.xcodeproj` is generated and not committed. |
 
 ## Input sources
 
@@ -47,7 +47,7 @@ prepared for all five schemes and `switch_scheme`s (≈1 ms) when IMK reports th
   licenses in `Vendor/data/licenses`). 五笔 is pre-merged into `msime-pinyin.db` by
   `fetch-engine.sh`, and `Engine.prepareRuntime` seeds new generations via APFS `clonefile(2)`
   before `msime_engine_prepare_runtime_for` validates and replays `msime_user.db` (cold prepare
-  ≈5–20 ms; installers also run `Yuanpin --prepare`); 注音 and 粤拼 are read through
+  ≈5–20 ms; installers also run `Cedar --prepare`); 注音 and 粤拼 are read through
   `language_dictionaries`.
 - 注音 follows Apple's 繁體注音 guide (`InputSession.handleZhuyin`): standard keyboard (digits and
   `,./;-` are bopomofo, also from idle); text converts as you type; Space after a complete syllable
@@ -66,7 +66,7 @@ prepared for all five schemes and `switch_scheme`s (≈1 ms) when IMK reports th
 ## Settings ⇄ input method
 
 Both processes share the preferences domain and `EngineHost`. Distributed notifications
-(`app.yuanpin.preferences` / `.release` / `.released` / `.reload`, object = sender pid) carry
+(`app.cedar.preferences` / `.release` / `.released` / `.reload`, object = sender pid) carry
 preference changes both ways and the dictionary lease: an edit from Settings that gets
 `MSIME_ENGINE_BUSY` asks the input method to close its sessions, retries, then asks it to reopen
 (which also reloads quick phrases). The input method takes the data back after 5 s regardless.
@@ -130,28 +130,28 @@ kaomoji sources as unrecorded. With `expressive.emoji_candidates` the engine mix
 ```sh
 scripts/fetch-engine.sh          # once, and after bumping engine.env
 swift test                       # core tests against the real engine + data
-swift run yuanpin-probe nihao "<space>" "<punct:,>"   # inspect engine behaviour
+swift run cedar-probe nihao "<space>" "<punct:,>"   # inspect engine behaviour
 scripts/install.sh               # Release build → ~/Library/Input Methods, register + enable (dev only)
 scripts/make-pkg.sh              # user installer: home-folder install, registers but never enables
 swift scripts/input-source.swift status
-xcodegen generate && xcodebuild -project Yuanpin.xcodeproj -scheme Yuanpin build   # app only
-build/DerivedData/Build/Products/Debug/Yuanpin.app/Contents/MacOS/Yuanpin --settings [section] -AppleLanguages '(zh-Hant)'
+xcodegen generate && xcodebuild -project Cedar.xcodeproj -scheme Cedar build   # app only
+build/DerivedData/Build/Products/Debug/Cedar.app/Contents/MacOS/Cedar --settings [section] -AppleLanguages '(zh-Hant)'
                                  # settings window alone, optionally in another language
-build/DerivedData/Build/Products/Debug/Yuanpin.app/Contents/MacOS/Yuanpin --candidate-smoke
+build/DerivedData/Build/Products/Debug/Cedar.app/Contents/MacOS/Cedar --candidate-smoke
                                  # drive the system candidate window on this macOS; exits 1 on regressions
 ```
 
 After the first install macOS may need a log out/in before the source appears. Reinstalling kills
-the running `Yuanpin` process; IMK relaunches it on the next keystroke. Logs:
-`log stream --predicate 'subsystem == "app.yuanpin.inputmethod.Yuanpin"'`.
+the running `Cedar` process; IMK relaunches it on the next keystroke. Logs:
+`log stream --predicate 'subsystem == "app.cedar.inputmethod.Cedar"'`.
 
 ## Conventions
 
-- `YuanpinCore` is Swift 6 (strict concurrency). The app target is Swift 5 mode with minimal
+- `CedarCore` is Swift 6 (strict concurrency). The app target is Swift 5 mode with minimal
   concurrency checking because InputMethodKit is not concurrency-annotated; all IMK callbacks
   arrive on the main thread.
 - Behaviour changes to key handling go in `InputSession` with a test in
-  `Tests/YuanpinCoreTests/InputSessionTests.swift` first. Tests use the real engine with
+  `Tests/CedarCoreTests/InputSessionTests.swift` first. Tests use the real engine with
   learning disabled so rankings are stable.
 - Do not draw candidate UI ourselves. Look, layout and animation come from InputMethodKit.
 - New UI strings: write English in code (`String(localized:)` / SwiftUI literals) and add zh-Hans,
@@ -160,5 +160,5 @@ the running `Yuanpin` process; IMK relaunches it on the next keystroke. Logs:
 - Preferences must decode settings saved by older versions: add new fields to
   `Preferences.init(from:)` with `decodeIfPresent`.
 - Info.plist: input mode keys cannot use build-setting variables in dictionary keys; the mode id
-  `app.yuanpin.inputmethod.Yuanpin.Hans` is spelled out.
+  `app.cedar.inputmethod.Cedar.Hans` is spelled out.
 - Commit messages: imperative summary line, body explains why.

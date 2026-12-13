@@ -69,7 +69,7 @@ void YPInstallTopAnchoredPanelResize(void) {
         SEL selector = NSSelectorFromString(@"setWindowFrame:animation:completionHandler:");
         Method method = panel ? class_getInstanceMethod(panel, selector) : NULL;
         if (!method || strcmp(method_getTypeEncoding(method), "v60@0:8{CGRect={CGPoint=dd}{CGSize=dd}}16B48@?52") != 0) {
-            os_log_fault(os_log_create("app.yuanpin.inputmethod.Yuanpin", "ime"), "IMKUIPanel resize hook unavailable");
+            os_log_fault(os_log_create("app.cedar.inputmethod.Cedar", "ime"), "IMKUIPanel resize hook unavailable");
             return;
         }
         typedef void (*Original)(NSWindow *, SEL, NSRect, BOOL, void (^)(void));
@@ -103,7 +103,7 @@ BOOL YPCatch(NS_NOESCAPE void (^block)(void)) {
         block();
         return YES;
     } @catch (NSException *exception) {
-        os_log_error(os_log_create("app.yuanpin.inputmethod.Yuanpin", "ime"),
+        os_log_error(os_log_create("app.cedar.inputmethod.Cedar", "ime"),
                      "IMKCandidates raised %{public}@: %{public}@", exception.name, exception.reason);
         return NO;
     }

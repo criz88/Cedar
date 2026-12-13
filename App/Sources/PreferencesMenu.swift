@@ -1,7 +1,7 @@
 import AppKit
-import YuanpinCore
+import CedarCore
 
-/// The input source menu (the menu-bar Input menu while Yuanpin is active). Like macOS Pinyin it
+/// The input source menu (the menu-bar Input menu while Cedar is active). Like macOS Pinyin it
 /// carries only quick toggles; everything else lives in the settings window.
 enum PreferencesMenu {
     private enum Tag: Int {
@@ -33,7 +33,7 @@ enum PreferencesMenu {
             menu.addItem(forget)
         }
         menu.addItem(.separator())
-        menu.addItem(item(String(localized: "Open Yuanpin Settings…"), .settings))
+        menu.addItem(item(String(localized: "Open Cedar Settings…"), .settings))
         return menu
     }
 

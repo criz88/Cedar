@@ -617,24 +617,24 @@
         }
       }
     },
-    "In System Settings › Keyboard › Input Sources, click Edit, then + and add Yuanpin under Simplified or Traditional Chinese.": {
+    "In System Settings › Keyboard › Input Sources, click Edit, then + and add Cedar under Simplified or Traditional Chinese.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在“系统设置”›“键盘”›“输入法”中点按“编辑”，再点按 ＋，在简体中文或繁体中文下添加原拼。"
+            "value": "在“系统设置”›“键盘”›“输入法”中点按“编辑”，再点按 ＋，在简体中文或繁体中文下添加青杉。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "在「系統設定」›「鍵盤」›「輸入方式」中按一下「編輯」，再按一下 ＋，在繁體中文或簡體中文下加入原拼。"
+            "value": "在「系統設定」›「鍵盤」›「輸入方式」中按一下「編輯」，再按一下 ＋，在繁體中文或簡體中文下加入青杉。"
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "在「系統設定」›「鍵盤」›「輸入方式」中按一下「編輯」，再按一下 ＋，在繁體中文或簡體中文下加入原拼。"
+            "value": "在「系統設定」›「鍵盤」›「輸入方式」中按一下「編輯」，再按一下 ＋，在繁體中文或簡體中文下加入青杉。"
           }
         }
       }
@@ -991,24 +991,24 @@
         }
       }
     },
-    "Open Yuanpin Settings…": {
+    "Open Cedar Settings…": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "打开原拼设置…"
+            "value": "打开青杉设置…"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "打開原拼設定…"
+            "value": "打開青杉設定…"
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "打開原拼設定…"
+            "value": "打開青杉設定…"
           }
         }
       }
@@ -1431,24 +1431,24 @@
         }
       }
     },
-    "Reset everything Yuanpin has learned?": {
+    "Reset everything Cedar has learned?": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "要清除原拼学到的所有内容吗？"
+            "value": "要清除青杉学到的所有内容吗？"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "要清除原拼學到的所有內容嗎？"
+            "value": "要清除青杉學到的所有內容嗎？"
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "要清除原拼學到的所有內容嗎？"
+            "value": "要清除青杉學到的所有內容嗎？"
           }
         }
       }
@@ -2157,46 +2157,46 @@
         }
       }
     },
-    "Yuanpin is free software under the GNU General Public License v3. License texts are in the app bundle under Contents/Resources/Licenses.": {
+    "Cedar is free software under the GNU General Public License v3. License texts are in the app bundle under Contents/Resources/Licenses.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "原拼是自由软件，采用 GNU 通用公共许可证第 3 版。许可证全文位于应用包内的 Contents/Resources/Licenses。"
+            "value": "青杉是自由软件，采用 GNU 通用公共许可证第 3 版。许可证全文位于应用包内的 Contents/Resources/Licenses。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "原拼是自由軟體，採用 GNU 通用公共授權條款第 3 版。授權條款全文位於 App 套件的 Contents/Resources/Licenses。"
+            "value": "青杉是自由軟體，採用 GNU 通用公共授權條款第 3 版。授權條款全文位於 App 套件的 Contents/Resources/Licenses。"
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "原拼是自由軟件，採用 GNU 通用公共許可證第 3 版。許可證全文位於應用程式套件的 Contents/Resources/Licenses。"
+            "value": "青杉是自由軟件，採用 GNU 通用公共許可證第 3 版。許可證全文位於應用程式套件的 Contents/Resources/Licenses。"
           }
         }
       }
     },
-    "Yuanpin is not an input source yet": {
+    "Cedar is not an input source yet": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "还没有添加原拼输入法"
+            "value": "还没有添加青杉输入法"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "尚未加入原拼輸入法"
+            "value": "尚未加入青杉輸入法"
           }
         },
         "zh-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "尚未加入原拼輸入法"
+            "value": "尚未加入青杉輸入法"
           }
         }
       }

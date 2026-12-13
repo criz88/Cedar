@@ -19,7 +19,7 @@ if CommandLine.arguments.contains("--prepare") {
     }
 }
 
-// `Yuanpin --register` makes the input sources known to macOS (the installer runs it). It does not
+// `Cedar --register` makes the input sources known to macOS (the installer runs it). It does not
 // enable them: like Apple's input methods, users add Simplified or Traditional in System Settings.
 if CommandLine.arguments.contains("--register") {
     let status = TISRegisterInputSource(Bundle.main.bundleURL as CFURL)
@@ -33,8 +33,8 @@ if CommandLine.arguments.contains("--candidate-smoke") {
 
 let app = NSApplication.shared
 
-// `Yuanpin --settings [section]` is the Settings app: a separate process of this bundle, so its
-// text fields can be typed in with Yuanpin itself. The input menu launches it.
+// `Cedar --settings [section]` is the Settings app: a separate process of this bundle, so its
+// text fields can be typed in with Cedar itself. The input menu launches it.
 if let flag = CommandLine.arguments.firstIndex(of: "--settings") {
     let section = CommandLine.arguments.dropFirst(flag + 1).first.flatMap { Int($0) }
     let settingsDelegate = SettingsAppDelegate()
@@ -47,7 +47,7 @@ let delegate = AppDelegate()
 app.delegate = delegate
 
 guard let server = IMKServer(name: connectionName, bundleIdentifier: Bundle.main.bundleIdentifier) else {
-    NSLog("Yuanpin: failed to create IMKServer \(connectionName)")
+    NSLog("Cedar: failed to create IMKServer \(connectionName)")
     exit(1)
 }
 withExtendedLifetime(server) {

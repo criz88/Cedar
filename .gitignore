@@ -7,7 +7,7 @@ xcuserdata/
 *.xcuserstate
 
 # Generated from project.yml by XcodeGen
-Yuanpin.xcodeproj/
+Cedar.xcodeproj/
 
 # Upstream engine and data, fetched and verified by scripts/fetch-engine.sh
 Vendor/

@@ -1,10 +1,10 @@
 // Interactive probe for engine behaviour: feeds a script of keys and prints state after each step.
-// Usage: swift run yuanpin-probe "nihao" "<space>" "<punct:,>" ...
+// Usage: swift run cedar-probe "nihao" "<space>" "<punct:,>" ...
 import Foundation
-import YuanpinCore
+import CedarCore
 
 let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("yuanpin-probe")
+let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("cedar-probe")
 let paths = Engine.Paths(
     resources: root.appendingPathComponent("Vendor/data"),
     userData: tmp.appendingPathComponent("user"),

@@ -1,6 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
-import YuanpinCore
+import CedarCore
 
 extension Key {
     /// Decodes a keyDown into a `Key`. Returns nil for keys the IME never handles.

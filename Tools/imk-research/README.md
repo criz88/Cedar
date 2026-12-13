@@ -27,4 +27,4 @@ Findings this app relies on (macOS 27):
   first candidate (then the caret moves); → → `moveRight:` only with the caret at the end;
   PageUp/PageDown → `pageUp:`/`pageDown:`; Tab when expanded → next/previous sorting method.
 
-`Yuanpin --candidate-smoke` exercises the real `CandidateWindow` against the running OS.
+`Cedar --candidate-smoke` exercises the real `CandidateWindow` against the running OS.

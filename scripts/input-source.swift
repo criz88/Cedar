@@ -1,10 +1,10 @@
 #!/usr/bin/env swift
-// Register / enable / select / inspect the Yuanpin input source through Text Input Sources.
+// Register / enable / select / inspect the Cedar input source through Text Input Sources.
 // Usage: swift scripts/input-source.swift (register <app>|enable|disable|select|status)
 import Carbon
 import Foundation
 
-let bundleID = "app.yuanpin.inputmethod.Yuanpin"
+let bundleID = "app.cedar.inputmethod.Cedar"
 let modeID = bundleID + ".Hans"
 
 func sources() -> [TISInputSource] {

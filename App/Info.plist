@@ -4,10 +4,12 @@
 <dict>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
+	<key>CFBundleIconName</key>
+	<string>AppIcon</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>原拼</string>
+	<string>青杉</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -15,7 +17,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Yuanpin</string>
+	<string>Cedar</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -33,9 +35,9 @@
 	<key>InputMethodConnectionName</key>
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)_Connection</string>
 	<key>InputMethodServerControllerClass</key>
-	<string>YuanpinInputController</string>
+	<string>CedarInputController</string>
 	<key>InputMethodServerDelegateClass</key>
-	<string>YuanpinInputController</string>
+	<string>CedarInputController</string>
 	<key>TICapsLockLanguageSwitchCapable</key>
 	<true/>
 	<key>tsInputMethodIconFileKey</key>
@@ -49,10 +51,10 @@
 	<dict>
 		<key>tsInputModeListKey</key>
 		<dict>
-			<key>app.yuanpin.inputmethod.Yuanpin.Hans</key>
+			<key>app.cedar.inputmethod.Cedar.Hans</key>
 			<dict>
 				<key>TISInputSourceID</key>
-				<string>app.yuanpin.inputmethod.Yuanpin.Hans</string>
+				<string>app.cedar.inputmethod.Cedar.Hans</string>
 				<key>TISIntendedLanguage</key>
 				<string>zh-Hans</string>
 				<key>TISIconIsTemplate</key>
@@ -76,10 +78,10 @@
 				<key>tsInputModeScriptKey</key>
 				<string>smSimpChinese</string>
 			</dict>
-			<key>app.yuanpin.inputmethod.Yuanpin.Shuangpin.Hans</key>
+			<key>app.cedar.inputmethod.Cedar.Shuangpin.Hans</key>
 			<dict>
 				<key>TISInputSourceID</key>
-				<string>app.yuanpin.inputmethod.Yuanpin.Shuangpin.Hans</string>
+				<string>app.cedar.inputmethod.Cedar.Shuangpin.Hans</string>
 				<key>TISIntendedLanguage</key>
 				<string>zh-Hans</string>
 				<key>TISIconIsTemplate</key>
@@ -103,10 +105,10 @@
 				<key>tsInputModeScriptKey</key>
 				<string>smSimpChinese</string>
 			</dict>
-			<key>app.yuanpin.inputmethod.Yuanpin.Wubi</key>
+			<key>app.cedar.inputmethod.Cedar.Wubi</key>
 			<dict>
 				<key>TISInputSourceID</key>
-				<string>app.yuanpin.inputmethod.Yuanpin.Wubi</string>
+				<string>app.cedar.inputmethod.Cedar.Wubi</string>
 				<key>TISIntendedLanguage</key>
 				<string>zh-Hans</string>
 				<key>TISIconIsTemplate</key>
@@ -130,10 +132,10 @@
 				<key>tsInputModeScriptKey</key>
 				<string>smSimpChinese</string>
 			</dict>
-			<key>app.yuanpin.inputmethod.Yuanpin.Hant</key>
+			<key>app.cedar.inputmethod.Cedar.Hant</key>
 			<dict>
 				<key>TISInputSourceID</key>
-				<string>app.yuanpin.inputmethod.Yuanpin.Hant</string>
+				<string>app.cedar.inputmethod.Cedar.Hant</string>
 				<key>TISIntendedLanguage</key>
 				<string>zh-Hant</string>
 				<key>TISIconIsTemplate</key>
@@ -157,10 +159,10 @@
 				<key>tsInputModeScriptKey</key>
 				<string>smTradChinese</string>
 			</dict>
-			<key>app.yuanpin.inputmethod.Yuanpin.Shuangpin.Hant</key>
+			<key>app.cedar.inputmethod.Cedar.Shuangpin.Hant</key>
 			<dict>
 				<key>TISInputSourceID</key>
-				<string>app.yuanpin.inputmethod.Yuanpin.Shuangpin.Hant</string>
+				<string>app.cedar.inputmethod.Cedar.Shuangpin.Hant</string>
 				<key>TISIntendedLanguage</key>
 				<string>zh-Hant</string>
 				<key>TISIconIsTemplate</key>
@@ -184,10 +186,10 @@
 				<key>tsInputModeScriptKey</key>
 				<string>smTradChinese</string>
 			</dict>
-			<key>app.yuanpin.inputmethod.Yuanpin.Jyutping</key>
+			<key>app.cedar.inputmethod.Cedar.Jyutping</key>
 			<dict>
 				<key>TISInputSourceID</key>
-				<string>app.yuanpin.inputmethod.Yuanpin.Jyutping</string>
+				<string>app.cedar.inputmethod.Cedar.Jyutping</string>
 				<key>TISIntendedLanguage</key>
 				<string>yue-Hant</string>
 				<key>TISIconIsTemplate</key>
@@ -211,10 +213,10 @@
 				<key>tsInputModeScriptKey</key>
 				<string>smTradChinese</string>
 			</dict>
-			<key>app.yuanpin.inputmethod.Yuanpin.Zhuyin</key>
+			<key>app.cedar.inputmethod.Cedar.Zhuyin</key>
 			<dict>
 				<key>TISInputSourceID</key>
-				<string>app.yuanpin.inputmethod.Yuanpin.Zhuyin</string>
+				<string>app.cedar.inputmethod.Cedar.Zhuyin</string>
 				<key>TISIntendedLanguage</key>
 				<string>zh-Hant</string>
 				<key>TISIconIsTemplate</key>
@@ -241,13 +243,13 @@
 		</dict>
 		<key>tsVisibleInputModeOrderedArrayKey</key>
 		<array>
-			<string>app.yuanpin.inputmethod.Yuanpin.Hans</string>
-			<string>app.yuanpin.inputmethod.Yuanpin.Shuangpin.Hans</string>
-			<string>app.yuanpin.inputmethod.Yuanpin.Wubi</string>
-			<string>app.yuanpin.inputmethod.Yuanpin.Zhuyin</string>
-			<string>app.yuanpin.inputmethod.Yuanpin.Hant</string>
-			<string>app.yuanpin.inputmethod.Yuanpin.Shuangpin.Hant</string>
-			<string>app.yuanpin.inputmethod.Yuanpin.Jyutping</string>
+			<string>app.cedar.inputmethod.Cedar.Hans</string>
+			<string>app.cedar.inputmethod.Cedar.Shuangpin.Hans</string>
+			<string>app.cedar.inputmethod.Cedar.Wubi</string>
+			<string>app.cedar.inputmethod.Cedar.Zhuyin</string>
+			<string>app.cedar.inputmethod.Cedar.Hant</string>
+			<string>app.cedar.inputmethod.Cedar.Shuangpin.Hant</string>
+			<string>app.cedar.inputmethod.Cedar.Jyutping</string>
 		</array>
 	</dict>
 </dict>

@@ -1,6 +1,6 @@
-name: Yuanpin
+name: Cedar
 options:
-  bundleIdPrefix: app.yuanpin
+  bundleIdPrefix: app.cedar
   deploymentTarget:
     macOS: "14.0"
   createIntermediateGroups: true
@@ -12,17 +12,20 @@ settings:
     SWIFT_VERSION: 6.0
     DEAD_CODE_STRIPPING: YES
 packages:
-  YuanpinKit:
+  CedarKit:
     path: .
 targets:
-  Yuanpin:
+  Cedar:
     type: application
     platform: macOS
     sources:
       - path: App/Sources
       - path: App/Resources
         buildPhase: resources
-        excludes: ["Tables", "Engine", "Icons", "OpenCC"]
+        excludes: ["Tables", "Engine", "Icons", "OpenCC", "AppIcon.icns", "AppIcon.icon"]
+      - path: App/Resources/AppIcon.icon
+        type: file
+        buildPhase: resources
       - path: App/Resources/Tables
         type: folder
         buildPhase: resources
@@ -33,15 +36,16 @@ targets:
         type: folder
         buildPhase: resources
     dependencies:
-      - package: YuanpinKit
-        product: YuanpinCore
+      - package: CedarKit
+        product: CedarCore
       - sdk: InputMethodKit.framework
       - sdk: Carbon.framework
       - sdk: ScreenCaptureKit.framework
     settings:
       base:
-        PRODUCT_NAME: Yuanpin
-        PRODUCT_BUNDLE_IDENTIFIER: app.yuanpin.inputmethod.Yuanpin
+        PRODUCT_NAME: Cedar
+        PRODUCT_BUNDLE_IDENTIFIER: app.cedar.inputmethod.Cedar
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_FILE: App/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         CODE_SIGN_IDENTITY: "-"
@@ -49,10 +53,10 @@ targets:
         ENABLE_HARDENED_RUNTIME: YES
         ENABLE_USER_SCRIPT_SANDBOXING: NO
         # InputMethodKit has no concurrency annotations; the app target stays in Swift 5 mode
-        # (all IMK callbacks arrive on the main thread). YuanpinCore is Swift 6.
+        # (all IMK callbacks arrive on the main thread). CedarCore is Swift 6.
         SWIFT_VERSION: 5.0
         SWIFT_STRICT_CONCURRENCY: minimal
-        SWIFT_OBJC_BRIDGING_HEADER: App/Sources/Yuanpin-Bridging-Header.h
+        SWIFT_OBJC_BRIDGING_HEADER: App/Sources/Cedar-Bridging-Header.h
         LOCALIZATION_PREFERS_STRING_CATALOGS: YES
         SWIFT_EMIT_LOC_STRINGS: YES
         ARCHS: "$(ARCHS_STANDARD)"

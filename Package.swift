@@ -2,20 +2,20 @@
 import PackageDescription
 
 let package = Package(
-    name: "YuanpinKit",
+    name: "CedarKit",
     platforms: [.macOS(.v14)],
     products: [
-        .library(name: "YuanpinCore", targets: ["YuanpinCore"]),
+        .library(name: "CedarCore", targets: ["CedarCore"]),
     ],
     targets: [
         // Produced by scripts/fetch-engine.sh from the pinned upstream release.
         .binaryTarget(name: "CMSIMEEngine", path: "Vendor/MSIMEEngine.xcframework"),
         .target(
-            name: "YuanpinCore",
+            name: "CedarCore",
             dependencies: ["CMSIMEEngine"],
             linkerSettings: [.linkedLibrary("iconv")]
         ),
-        .executableTarget(name: "yuanpin-probe", dependencies: ["YuanpinCore"], path: "Tools/yuanpin-probe"),
-        .testTarget(name: "YuanpinCoreTests", dependencies: ["YuanpinCore"]),
+        .executableTarget(name: "cedar-probe", dependencies: ["CedarCore"], path: "Tools/cedar-probe"),
+        .testTarget(name: "CedarCoreTests", dependencies: ["CedarCore"]),
     ]
 )

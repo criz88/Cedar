@@ -1,5 +1,5 @@
 import AppKit
-import YuanpinCore
+import CedarCore
 
 /// A list of personal dictionary entries — words (added or learned) or quick phrases — in a plain
 /// AppKit table that fills the pane and scrolls. + adds, double-click edits, − or ⌫ removes.
@@ -151,7 +151,7 @@ final class UserWordsViewController: NSViewController, NSTableViewDataSource, NS
     @objc private func confirmReset() {
         guard let window = view.window else { return }
         let alert = NSAlert()
-        alert.messageText = String(localized: "Reset everything Yuanpin has learned?")
+        alert.messageText = String(localized: "Reset everything Cedar has learned?")
         alert.informativeText = String(localized: "Learned words and word frequencies are removed. This cannot be undone.")
         alert.addButton(withTitle: String(localized: "Reset Learning")).hasDestructiveAction = true
         alert.addButton(withTitle: String(localized: "Cancel"))
@@ -232,8 +232,8 @@ private final class UserWordEditor: NSViewController, NSTextFieldDelegate {
     required init?(coder: NSCoder) { fatalError() }
 
     override func loadView() {
-        valueField.placeholderString = kind == .words ? "原拼" : "北京市海淀区…"
-        keyField.placeholderString = kind == .words ? "yuan pin" : "dz"
+        valueField.placeholderString = kind == .words ? "青杉" : "北京市海淀区…"
+        keyField.placeholderString = kind == .words ? "qing shan" : "dz"
         valueField.stringValue = original?.value ?? ""
         keyField.stringValue = original.map { $0.key.replacingOccurrences(of: "'", with: " ") } ?? ""
         for field in [valueField, keyField] {

@@ -1,8 +1,8 @@
 import AppKit
 import SwiftUI
-import YuanpinCore
+import CedarCore
 
-/// Yuanpin Settings, laid out like System Settings: a sidebar of sections and a detail area.
+/// Cedar Settings, laid out like System Settings: a sidebar of sections and a detail area.
 ///
 /// The window is AppKit (split view, sidebar, menus, lists); simple option pages are SwiftUI
 /// grouped forms, the only way to get System Settings' grouped look. It runs in its own process
@@ -57,7 +57,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTo
         window.collectionBehavior.insert(.fullScreenNone)
         window.toolbarStyle = .unified
         window.isReleasedWhenClosed = false
-        window.setFrameAutosaveName("YuanpinSettings")
+        window.setFrameAutosaveName("CedarSettings")
         // A saved frame keeps its position and height; the width is always the fixed one.
         let restored = window.frame
         window.setFrame(NSRect(x: restored.minX, y: restored.minY, width: window.frameRect(forContentRect: NSRect(origin: .zero, size: Self.size)).width,
@@ -80,7 +80,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate, NSTo
         NSApp.setActivationPolicy(.regular)
         AppMenu.install()
         NSApp.activate()
-        if window?.isVisible != true, UserDefaults.standard.string(forKey: "NSWindow Frame YuanpinSettings") == nil {
+        if window?.isVisible != true, UserDefaults.standard.string(forKey: "NSWindow Frame CedarSettings") == nil {
             window?.center()
         }
         showWindow(nil)
@@ -232,7 +232,7 @@ enum AppMenu {
     static func install() {
         guard !installed else { return }
         installed = true
-        let name = Bundle.main.localizedInfoDictionary?["CFBundleDisplayName"] as? String ?? "Yuanpin"
+        let name = Bundle.main.localizedInfoDictionary?["CFBundleDisplayName"] as? String ?? "Cedar"
         let main = NSMenu()
 
         let app = NSMenu(title: name)
@@ -282,7 +282,7 @@ final class AppMenuActions: NSObject {
             "rime-ice · GPL-3.0   zhwiki · CC BY-SA 4.0",
             "Unicode · Unicode License v3   Hugeicons · MIT",
             "",
-            String(localized: "Yuanpin is free software under the GNU General Public License v3. License texts are in the app bundle under Contents/Resources/Licenses."),
+            String(localized: "Cedar is free software under the GNU General Public License v3. License texts are in the app bundle under Contents/Resources/Licenses."),
         ]
         let paragraph = NSMutableParagraphStyle()
         paragraph.alignment = .center

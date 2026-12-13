@@ -2,7 +2,7 @@
 //
 // The built-in Pinyin draws its candidate window with the public IMKCandidates class
 // (CIMCandidateController : IMKCandidates in CoreChineseEngine), driven through the private
-// delegate protocol and candidate-list types declared here. Yuanpin uses the same path so the
+// delegate protocol and candidate-list types declared here. Cedar uses the same path so the
 // window, its expansion animation and its keyboard behaviour are the system's own.
 //
 // Everything here is looked up at runtime: `YPCandidateWindowSupported()` must be checked first,
@@ -27,7 +27,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (nullable id)selectedCandidateForProposedCandidate:(nullable id)candidate candidateController:(id)controller;
 @end
 
-@interface IMKCandidates (YuanpinPrivate)
+@interface IMKCandidates (CedarPrivate)
 - (void)setDelegate:(nullable id<YPCandidatesDelegate>)delegate;
 - (void)setCandidateListDictionary:(id)dictionary;
 - (void)setSortingModes:(NSArray<NSString *> *)modes;

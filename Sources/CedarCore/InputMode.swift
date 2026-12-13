@@ -1,6 +1,6 @@
 import Foundation
 
-/// Yuanpin's input sources, as macOS lists them under Keyboard › Input Sources: how you type
+/// Cedar's input sources, as macOS lists them under Keyboard › Input Sources: how you type
 /// (pinyin, shuangpin, wubi, jyutping) under the language it writes, like Apple's own input methods.
 public enum InputMode: String, CaseIterable, Sendable {
     case pinyinSimplified = "Hans"
@@ -11,7 +11,7 @@ public enum InputMode: String, CaseIterable, Sendable {
     case shuangpinTraditional = "Shuangpin.Hant"
     case jyutping = "Jyutping"
 
-    public static let bundleID = "app.yuanpin.inputmethod.Yuanpin"
+    public static let bundleID = "app.cedar.inputmethod.Cedar"
 
     public init?(id: String) {
         guard id.hasPrefix(Self.bundleID + "."), let mode = InputMode(rawValue: String(id.dropFirst(Self.bundleID.count + 1))) else { return nil }

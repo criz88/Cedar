@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import YuanpinCore
+@testable import CedarCore
 
 /// Integration tests against the real engine and the vendored data pack (run scripts/fetch-engine.sh first).
 @Suite(.serialized)
@@ -14,7 +14,7 @@ struct InputSessionTests {
     /// `isolated` gives the session its own user data, for tests that change it (forgetting a word).
     static func makeSession(_ prefs: Preferences = Preferences(), isolated: URL? = nil) throws -> InputSession {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("yuanpin-tests")
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("cedar-tests")
         let paths = Engine.Paths(
             resources: try resources(root: root, tmp: tmp),
             userData: (isolated ?? tmp).appendingPathComponent("user"),
@@ -376,9 +376,9 @@ struct InputSessionTests {
 
     @Test func personalDictionaryListsAndForgetsLearnedWords() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("yuanpin-dict-\(UUID().uuidString)")
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("cedar-dict-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: tmp) }
-        let paths = Engine.Paths(resources: try Self.resources(root: root, tmp: FileManager.default.temporaryDirectory.appendingPathComponent("yuanpin-tests")),
+        let paths = Engine.Paths(resources: try Self.resources(root: root, tmp: FileManager.default.temporaryDirectory.appendingPathComponent("cedar-tests")),
                                  userData: tmp.appendingPathComponent("user"), cache: tmp.appendingPathComponent("cache"))
         do {
             let engine = try Engine(paths: paths, contentID: "dict", options: EngineOptions.make(Preferences()))
@@ -456,7 +456,7 @@ struct InputSessionTests {
     }
 
     @Test func shiftBackspaceForgetsTheHighlightedWord() throws {
-        let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("yuanpin-forget-\(UUID().uuidString)")
+        let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("cedar-forget-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: scratch) }
         let session = try Self.makeSession(isolated: scratch)
         _ = "nihao".map { session.handle(.char($0)) }
@@ -598,8 +598,8 @@ struct InputSessionTests {
     }
 
     @Test func modesMapToSchemesAndScripts() {
-        #expect(InputMode(id: "app.yuanpin.inputmethod.Yuanpin.Hans") == .pinyinSimplified)
-        #expect(InputMode(id: "app.yuanpin.inputmethod.Yuanpin.Shuangpin.Hant") == .shuangpinTraditional)
+        #expect(InputMode(id: "app.cedar.inputmethod.Cedar.Hans") == .pinyinSimplified)
+        #expect(InputMode(id: "app.cedar.inputmethod.Cedar.Shuangpin.Hant") == .shuangpinTraditional)
         #expect(InputMode(id: "com.apple.keylayout.ABC") == nil)
         #expect(InputMode.wubi.scheme == .wubi && !InputMode.wubi.needsConversion)
         #expect(InputMode.jyutping.writesTraditional && !InputMode.jyutping.needsConversion)
@@ -617,10 +617,10 @@ struct InputSessionTests {
 
     @Test func coldPrepareSeedsFastAndReplaysExistingUserWords() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("yuanpin-prepare-\(UUID().uuidString)")
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("cedar-prepare-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: tmp) }
         let paths = Engine.Paths(
-            resources: try Self.resources(root: root, tmp: FileManager.default.temporaryDirectory.appendingPathComponent("yuanpin-tests")),
+            resources: try Self.resources(root: root, tmp: FileManager.default.temporaryDirectory.appendingPathComponent("cedar-tests")),
             userData: tmp.appendingPathComponent("user"),
             cache: tmp.appendingPathComponent("cache")
         )

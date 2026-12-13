@@ -1,7 +1,7 @@
 import AppKit
 import Carbon
 import SwiftUI
-import YuanpinCore
+import CedarCore
 
 /// Bridges `EngineHost.preferences` to SwiftUI. Setting a value applies it immediately.
 final class SettingsModel: ObservableObject {
@@ -44,13 +44,13 @@ struct GeneralPane: View {
     var body: some View {
         Form {
             if !isAdded {
-                // Shown until the user adds Yuanpin in System Settings, where input sources live.
+                // Shown until the user adds Cedar in System Settings, where input sources live.
                 Section {
                     LabeledContent {
                         Button("Open Keyboard Settings…") { InputSources.openSystemSettings() }
                     } label: {
-                        Text("Yuanpin is not an input source yet")
-                        Text("In System Settings › Keyboard › Input Sources, click Edit, then + and add Yuanpin under Simplified or Traditional Chinese.")
+                        Text("Cedar is not an input source yet")
+                        Text("In System Settings › Keyboard › Input Sources, click Edit, then + and add Cedar under Simplified or Traditional Chinese.")
                     }
                 }
             }
@@ -308,7 +308,7 @@ extension Preferences.Autocorrect {
 }
 
 
-/// Whether the user has added a Yuanpin input source; adding them is System Settings' job.
+/// Whether the user has added a Cedar input source; adding them is System Settings' job.
 enum InputSources {
     static func anyEnabled() -> Bool {
         let filter = [kTISPropertyBundleID as String: Bundle.main.bundleIdentifier ?? ""] as CFDictionary

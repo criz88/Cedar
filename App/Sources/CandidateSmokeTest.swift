@@ -1,9 +1,9 @@
 import AppKit
 import InputMethodKit
 import ScreenCaptureKit
-import YuanpinCore
+import CedarCore
 
-/// `Yuanpin --candidate-smoke` drives the real `CandidateWindow` against this macOS's
+/// `Cedar --candidate-smoke` drives the real `CandidateWindow` against this macOS's
 /// InputMethodKit, with a stand-in text client: show, move, expand, collapse, pick, replace the
 /// list, group. With Screen Recording permission it also films the expand/collapse animation and
 /// checks that the first line never moves on screen. Exits non-zero on any failure.
@@ -39,7 +39,7 @@ enum CandidateSmokeTest {
         func overrideKeyboard(withKeyboardNamed keyboardUniqueName: String!) {}
         func selectMode(_ modeIdentifier: String!) {}
         func supportsUnicode() -> Bool { true }
-        func bundleIdentifier() -> String! { "app.yuanpin.smoke.client" }
+        func bundleIdentifier() -> String! { "app.cedar.smoke.client" }
         func windowLevel() -> CGWindowLevel { 0 }
         func supportsProperty(_ property: TSMDocumentPropertyTag) -> Bool { false }
         func uniqueClientIdentifierString() -> String! { "smoke" }
@@ -62,7 +62,7 @@ enum CandidateSmokeTest {
         app.setActivationPolicy(.accessory)
         let client = FakeClient()
         install(client)
-        guard let server = IMKServer(name: "app.yuanpin.smoke_\(getpid())", bundleIdentifier: "app.yuanpin.smoke"),
+        guard let server = IMKServer(name: "app.cedar.smoke_\(getpid())", bundleIdentifier: "app.cedar.smoke"),
               let window = CandidateWindow.shared(server: server) else {
             print("FAIL: system candidate window API unavailable")
             exit(1)

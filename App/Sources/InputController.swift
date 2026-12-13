@@ -1,11 +1,11 @@
 import AppKit
 import Carbon.HIToolbox
 import InputMethodKit
-import YuanpinCore
+import CedarCore
 
 /// IMK entry point, one instance per client text view. IMK always calls in on the main thread;
 /// every override forwards to `ClientHandler`.
-@objc(YuanpinInputController)
+@objc(CedarInputController)
 final class InputController: IMKInputController {
     private lazy var handler = ClientHandler(controller: self)
 

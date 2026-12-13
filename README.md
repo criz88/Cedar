@@ -1,4 +1,4 @@
-# 原拼 Yuanpin
+# 青杉 Cedar
 
 A Chinese Pinyin input method for macOS that looks and behaves like the built-in Pinyin – Simplified,
 powered by the open-source [水杉输入法 engine](https://github.com/metasequoiaime/msime) for better
@@ -14,7 +14,7 @@ sentence conversion.
   `duihao` → ✓), optional next-word predictions, sentence correction with ←/→, ⇧⌫ to forget a word.
 - Your own words and quick phrases; any Chinese punctuation mark can be replaced (「」 quotes).
 - 全拼 and 双拼 (小鹤, 自然码, 微软, 智能 ABC, 首道), fuzzy pinyin, spelling correction, local learning
-  with a learned-words list; all in Yuanpin Settings (input menu → Open Yuanpin Settings…). Sidebar icons: Hugeicons (MIT).
+  with a learned-words list; all in Cedar Settings (input menu → Open Cedar Settings…). Sidebar icons: Hugeicons (MIT).
 - Input sources like Apple's: Simplified 拼音 / 双拼 / 五笔, Traditional 注音 / 拼音 / 双拼
   (OpenCC conversion, Taiwan or Hong Kong forms by region), Cantonese 粤拼.
 - English, Simplified Chinese, Traditional Chinese (Taiwan) and Traditional Chinese (Hong Kong) UI.
@@ -28,23 +28,23 @@ scripts/install.sh
 ```
 
 This fetches the pinned engine and dictionary, builds a Release app, installs it to
-`~/Library/Input Methods/Yuanpin.app`, and enables the Simplified input source (a development
+`~/Library/Input Methods/Cedar.app`, and enables the Simplified input source (a development
 shortcut).
 
 To build the installer for users:
 
 ```sh
-scripts/make-pkg.sh        # → build/Yuanpin-<version>.pkg (unsigned)
+scripts/make-pkg.sh        # → build/Cedar-<version>.pkg (unsigned)
 ```
 
 The package installs into the user's home folder without an administrator password and only
-registers the input sources. Like Apple's input methods, users then add **原拼** under Simplified or
+registers the input sources. Like Apple's input methods, users then add **青杉** under Simplified or
 Traditional Chinese in System Settings → Keyboard → Input Sources; the installer's last page and
-Yuanpin Settings say how. Log out and in once if it is not listed after the very first install.
+Cedar Settings say how. Log out and in once if it is not listed after the very first install.
 
 ## License
 
 GPL-3.0-only. The engine (`msime-engine-capi`) is MPL-2.0 and the bundled dictionary is GPL-3.0 /
-CC-BY-SA-4.0; their notices are shipped in `Yuanpin.app/Contents/Resources/Licenses`. Generated
+CC-BY-SA-4.0; their notices are shipped in `Cedar.app/Contents/Resources/Licenses`. Generated
 data in `App/Resources` comes from Unihan and Unicode emoji data (Unicode License v3) and rime-ice
 (GPL-3.0); see `scripts/make-tables.py`.

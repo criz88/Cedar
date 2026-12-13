@@ -1,14 +1,14 @@
 #!/bin/bash
 # Runs as the installing user (the package installs into their home folder).
-# Registers Yuanpin's input sources without enabling any: the user adds Simplified or Traditional
-# in System Settings, as with Apple's input methods. Then opens Yuanpin Settings, whose General
+# Registers Cedar's input sources without enabling any: the user adds Simplified or Traditional
+# in System Settings, as with Apple's input methods. Then opens Cedar Settings, whose General
 # page points there until an input source has been added.
-app="$2/Library/Input Methods/Yuanpin.app"
-[ -d "$app" ] || app="$HOME/Library/Input Methods/Yuanpin.app"
+app="$2/Library/Input Methods/Cedar.app"
+[ -d "$app" ] || app="$HOME/Library/Input Methods/Cedar.app"
 
 # A running copy keeps the old binary; IMK starts the new one on the next keystroke.
-/usr/bin/killall -u "$(id -un)" Yuanpin 2>/dev/null || true
-"$app/Contents/MacOS/Yuanpin" --prepare || true
-"$app/Contents/MacOS/Yuanpin" --register || true
+/usr/bin/killall -u "$(id -un)" Cedar 2>/dev/null || true
+"$app/Contents/MacOS/Cedar" --prepare || true
+"$app/Contents/MacOS/Cedar" --register || true
 /usr/bin/open -n "$app" --args --settings 0 || true
 exit 0

@@ -1,17 +1,17 @@
 import AppKit
 import OSLog
-import YuanpinCore
+import CedarCore
 
-let log = Logger(subsystem: "app.yuanpin.inputmethod.Yuanpin", category: "ime")
+let log = Logger(subsystem: "app.cedar.inputmethod.Cedar", category: "ime")
 
 extension Notification.Name {
-    static let preferencesDidChange = Notification.Name("app.yuanpin.preferencesDidChange")
+    static let preferencesDidChange = Notification.Name("app.cedar.preferencesDidChange")
 }
 
 /// Owns the persisted preferences and, in the input method process, the engine session shared
 /// by every client.
 ///
-/// Settings runs as a second process of the same app (so typing in its fields can use Yuanpin
+/// Settings runs as a second process of the same app (so typing in its fields can use Cedar
 /// itself). Both share the preferences domain and talk through distributed notifications:
 /// preference changes are announced both ways, and a dictionary edit that finds the data busy
 /// asks the input method to release its sessions for the moment.
@@ -20,13 +20,13 @@ final class EngineHost {
 
     private enum Signal: String, CaseIterable {
         /// Preferences were saved by the other process.
-        case preferences = "app.yuanpin.preferences"
+        case preferences = "app.cedar.preferences"
         /// Settings needs the dictionary to itself; the input method closes its sessions…
-        case release = "app.yuanpin.release"
+        case release = "app.cedar.release"
         /// …and says so.
-        case released = "app.yuanpin.released"
+        case released = "app.cedar.released"
         /// The dictionary changed or is free again: reopen sessions (and reload quick phrases).
-        case reload = "app.yuanpin.reload"
+        case reload = "app.cedar.reload"
 
         var name: Notification.Name { Notification.Name(rawValue) }
     }
@@ -80,8 +80,8 @@ final class EngineHost {
             .trimmingCharacters(in: .whitespacesAndNewlines) ?? "default"
         paths = Engine.Paths(
             resources: dictionary,
-            userData: fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Yuanpin"),
-            cache: fm.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("app.yuanpin.inputmethod.Yuanpin")
+            userData: fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Cedar"),
+            cache: fm.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("app.cedar.inputmethod.Cedar")
         )
         for signal in Signal.allCases {
             DistributedNotificationCenter.default().addObserver(forName: signal.name, object: nil, queue: .main) { [weak self] note in
