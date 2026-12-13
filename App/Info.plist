@@ -211,12 +211,40 @@
 				<key>tsInputModeScriptKey</key>
 				<string>smTradChinese</string>
 			</dict>
+			<key>app.yuanpin.inputmethod.Yuanpin.Zhuyin</key>
+			<dict>
+				<key>TISInputSourceID</key>
+				<string>app.yuanpin.inputmethod.Yuanpin.Zhuyin</string>
+				<key>TISIntendedLanguage</key>
+				<string>zh-Hant</string>
+				<key>TISIconIsTemplate</key>
+				<true/>
+				<key>tsInputModeCharacterRepertoireKey</key>
+				<array>
+					<string>Hant</string>
+				</array>
+				<key>tsInputModeDefaultStateKey</key>
+				<false/>
+				<key>tsInputModeIsVisibleKey</key>
+				<true/>
+				<key>tsInputModeMenuIconFileKey</key>
+				<string>MenuIconZhuyin.pdf</string>
+				<key>tsInputModeAlternateMenuIconFileKey</key>
+				<string>MenuIconZhuyin.pdf</string>
+				<key>tsInputModePaletteIconFileKey</key>
+				<string>MenuIconZhuyin.pdf</string>
+				<key>tsInputModePrimaryInScriptKey</key>
+				<false/>
+				<key>tsInputModeScriptKey</key>
+				<string>smTradChinese</string>
+			</dict>
 		</dict>
 		<key>tsVisibleInputModeOrderedArrayKey</key>
 		<array>
 			<string>app.yuanpin.inputmethod.Yuanpin.Hans</string>
 			<string>app.yuanpin.inputmethod.Yuanpin.Shuangpin.Hans</string>
 			<string>app.yuanpin.inputmethod.Yuanpin.Wubi</string>
+			<string>app.yuanpin.inputmethod.Yuanpin.Zhuyin</string>
 			<string>app.yuanpin.inputmethod.Yuanpin.Hant</string>
 			<string>app.yuanpin.inputmethod.Yuanpin.Shuangpin.Hant</string>
 			<string>app.yuanpin.inputmethod.Yuanpin.Jyutping</string>

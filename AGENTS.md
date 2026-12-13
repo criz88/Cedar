@@ -37,7 +37,7 @@ system Pinyin input method, while using the 水杉 (msime) engine for better con
 
 Like Apple's Chinese input methods, each way of typing is its own input source under its
 language (`InputMode`, `Info.plist`): Simplified 拼音 (`….Hans`), 双拼 (`….Shuangpin.Hans`),
-五笔 (`….Wubi`); Traditional 拼音 (`….Hant`), 双拼 (`….Shuangpin.Hant`); Cantonese 粤拼
+五笔 (`….Wubi`); Traditional 注音 (`….Zhuyin`), 拼音 (`….Hant`), 双拼 (`….Shuangpin.Hant`); Cantonese 粤拼
 (`….Jyutping`, `yue-Hant`). Users add them only in System Settings › Keyboard › Input Sources;
 Settings holds per-method options (双拼布局, 五笔版本…), as Apple's do. One engine session is
 prepared for all five schemes and `switch_scheme`s (≈1 ms) when IMK reports the mode through
@@ -45,8 +45,13 @@ prepared for all five schemes and `switch_scheme`s (≈1 ms) when IMK reports th
 
 - 五笔 / 注音 / 粤拼 data come from the matching msime-dictionary release (pinned in `engine.env`,
   licenses in `Vendor/data/licenses`). 五笔 is merged into the generation (first prepare ≈3 s);
-  粤拼 is read through `language_dictionaries`. 注音 is fetched but not offered yet: its whole-
-  sentence conversion and Dachen keys (`,./;-` are bopomofo) need their own key handling.
+  注音 and 粤拼 are read through `language_dictionaries`.
+- 注音 follows Apple's 繁體注音 guide (`InputSession.handleZhuyin`): standard keyboard (digits and
+  `,./;-` are bopomofo, also from idle); text converts as you type; Space after a complete syllable
+  opens the candidates (before one it is the first tone), Space again moves down a row; Return
+  picks / enters; Esc closes the list; ⇧⌫ removes the last key (re-typed into the engine);
+  shifted keys are punctuation (`<` → ，). The engine has no caret inside a zhuyin sentence and
+  MOVE_LEFT would commit, so ←/→ are swallowed while composing.
 - Traditional 拼音/双拼: the engine writes Simplified, so `InputSession` converts what it shows and
   commits with `ChineseConverter` (OpenCC 1.4.2, `App/Resources/OpenCC`): Taiwan forms, or Hong
   Kong forms when the region is HK/MO. Picks commit from the unconverted list and are converted

@@ -316,6 +316,10 @@ public final class InputSession {
             lastOutput = nil
             return .passThrough
         }
+        // Zhuyin: digits and , . / ; - are bopomofo on the standard keyboard, so they start a syllable.
+        if scheme == .zhuyin, state.spellingSymbols.contains(c) {
+            return Update(handled: true, commit: apply(engine.keyChar(ascii)))
+        }
         if c.isLetter {
             if let context = contextProvider?(), !context.isEmpty {
                 engine.setContext(traditional == nil ? context : converter?.simplified(context) ?? context)
@@ -341,6 +345,7 @@ public final class InputSession {
     }
 
     private func handleComposing(_ key: Key) -> Update {
+        if scheme == .zhuyin, let update = handleZhuyin(key) { return update }
         switch key {
         case .char(let c):
             return handleComposingChar(c)
@@ -387,6 +392,45 @@ public final class InputSession {
         case .end:
             return Update(handled: true, commit: apply(engine.command(.moveEnd)))
         }
+    }
+
+    /// macOS Zhuyin's keys where they differ from pinyin (Apple's guide, 繁體注音): the text
+    /// converts as you type; Space after a complete syllable opens the candidates (before one, it
+    /// is the first tone), Space again moves down a row; Return picks a candidate or enters the
+    /// text; ⇧⌫ removes the last key. The engine has no caret inside a zhuyin sentence, so ← and →
+    /// do nothing rather than end the composition.
+    private func handleZhuyin(_ key: Key) -> Update? {
+        let listOpen = hasCandidates
+        switch key {
+        case .space:
+            if listOpen { return navigate(.lineDown) }
+            guard Self.endsWithCompleteSyllable(state.preedit) else { return Update(handled: true, commit: apply(engine.keyChar(0x20))) }
+            return Update(handled: true, commit: apply(engine.command(.openCandidateList)))
+        case .enter:
+            if listOpen { return select(index: highlightedIndex) }
+            return Update(handled: true, commit: apply(engine.command(.commitCandidate)))
+        case .escape where listOpen:
+            return Update(handled: true, commit: apply(engine.command(.openCandidateList)))
+        case .shiftBackspace:
+            let keys = String(state.editingText.dropLast())
+            _ = apply(engine.command(.cancel))
+            for byte in keys.utf8 { _ = apply(engine.keyChar(byte)) }
+            return .consumed
+        case .left, .right, .home, .end:
+            return listOpen ? navigate(key == .left ? .left : .right) : .consumed
+        case .char(let c) where listOpen && c.isASCII && (1...9).contains(c.wholeNumberValue ?? 0):
+            return Update(handled: true, command: .number(c.wholeNumberValue!))
+        default:
+            return nil
+        }
+    }
+
+    /// Whether the zhuyin preedit ends in a converted character rather than bopomofo still being typed.
+    static func endsWithCompleteSyllable(_ preedit: String) -> Bool {
+        guard let last = preedit.unicodeScalars.last else { return false }
+        let bopomofo = (0x3100...0x312F).contains(last.value) || (0x31A0...0x31BF).contains(last.value)
+        let tone = ["ˊ", "ˇ", "ˋ", "˙"].contains(String(last))
+        return !bopomofo && !tone
     }
 
     private func handleComposingChar(_ c: Character) -> Update {

@@ -554,6 +554,45 @@ struct InputSessionTests {
         #expect(words.first == "廣東")
     }
 
+    @Test func zhuyinConvertsAsYouTypeAndReturnEntersIt() throws {
+        try session.switchScheme(.zhuyin)
+        type("z06wu35j/ jp6")
+        #expect(session.composition?.text == "繁體中文")
+        #expect(session.candidates == nil, "no candidate window until asked for")
+        #expect(session.handle(.enter(shift: false)).commit == "繁體中文")
+    }
+
+    @Test func zhuyinSpaceIsTheFirstToneThenOpensCandidates() throws {
+        try session.switchScheme(.zhuyin)
+        type("j/")
+        #expect(session.composition?.text == "ㄨㄥ")
+        _ = session.handle(.space)
+        #expect(session.composition?.text == "翁", "Space completes the syllable with the first tone")
+        _ = session.handle(.space)
+        #expect((session.candidates?.items.count ?? 0) > 1, "Space again opens the candidates")
+        #expect(session.handle(.space).command == .lineDown, "and then moves down a row")
+        #expect(session.handle(.char("2")) == Update(handled: true, command: .number(2)), "digits pick while the list is open")
+        _ = session.handle(.escape)
+        #expect(session.candidates == nil && session.isComposing, "Esc closes the list, keeps the text")
+    }
+
+    @Test func zhuyinShiftBackspaceRemovesTheLastKey() throws {
+        try session.switchScheme(.zhuyin)
+        type("56j4vm,6")
+        #expect(session.composition?.text == "植物學")
+        _ = session.handle(.shiftBackspace)
+        #expect(session.composition?.text.hasSuffix("ㄒㄩㄝ") == true)
+    }
+
+    @Test func zhuyinKeysStartFromIdleAndShiftedKeysArePunctuation() throws {
+        try session.switchScheme(.zhuyin)
+        #expect(session.handle(.char("5")).handled, "5 is ㄓ, not a digit")
+        _ = session.handle(.escape)
+        type("su3")
+        #expect(session.handle(.char("<")).commit == "你，")
+        #expect(session.handle(.left) == .passThrough, "idle arrows belong to the app")
+    }
+
     @Test func modesMapToSchemesAndScripts() {
         #expect(InputMode(id: "app.yuanpin.inputmethod.Yuanpin.Hans") == .pinyinSimplified)
         #expect(InputMode(id: "app.yuanpin.inputmethod.Yuanpin.Shuangpin.Hant") == .shuangpinTraditional)

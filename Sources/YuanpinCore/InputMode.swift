@@ -6,6 +6,7 @@ public enum InputMode: String, CaseIterable, Sendable {
     case pinyinSimplified = "Hans"
     case shuangpinSimplified = "Shuangpin.Hans"
     case wubi = "Wubi"
+    case zhuyin = "Zhuyin"
     case pinyinTraditional = "Hant"
     case shuangpinTraditional = "Shuangpin.Hant"
     case jyutping = "Jyutping"
@@ -26,19 +27,20 @@ public enum InputMode: String, CaseIterable, Sendable {
         case .shuangpinSimplified, .shuangpinTraditional: .shuangpin
         case .wubi: .wubi
         case .jyutping: .cantonese
+        case .zhuyin: .zhuyin
         }
     }
 
     /// Writes Traditional characters (shown in Traditional labels and fonts).
     public var writesTraditional: Bool {
         switch self {
-        case .pinyinTraditional, .shuangpinTraditional, .jyutping: true
+        case .pinyinTraditional, .shuangpinTraditional, .jyutping, .zhuyin: true
         case .pinyinSimplified, .shuangpinSimplified, .wubi: false
         }
     }
 
-    /// The engine writes Simplified for these; the host converts. (Jyutping's dictionary is
-    /// already Traditional.)
+    /// The engine writes Simplified for these; the host converts. (The Jyutping and Zhuyin
+    /// dictionaries are already Traditional.)
     public var needsConversion: Bool { self == .pinyinTraditional || self == .shuangpinTraditional }
 
     /// Character forms for converted modes: Hong Kong where the user's region is Hong Kong or
