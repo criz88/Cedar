@@ -143,6 +143,11 @@ build/DerivedData/Build/Products/Debug/CedarDev.app/Contents/MacOS/CedarDev --ca
                                  # drive the system candidate window on this macOS; exits 1 on regressions
 ```
 
+Anything shipped must be universal (Intel Macs get no error from the installer, just a dead input
+source). `xcodebuild -scheme` without `-destination` builds only the first destination (My Mac,
+arm64) despite `ARCHS`, so `make-pkg.sh` and CI pass `-destination generic/platform=macOS` and
+check `lipo -archs`.
+
 After the first install macOS may need a log out/in before the source appears. Reinstalling kills
 the running `Cedar` process; IMK relaunches it on the next keystroke. Logs:
 `log stream --predicate 'subsystem == "app.cedar.inputmethod.Cedar"'`.

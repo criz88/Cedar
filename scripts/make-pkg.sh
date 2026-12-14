@@ -29,6 +29,7 @@ xcode_args=(
   -project Cedar.xcodeproj
   -scheme Cedar
   -configuration Release
+  -destination "generic/platform=macOS"
   -derivedDataPath build/DerivedData
   "MARKETING_VERSION=$version"
   "CURRENT_PROJECT_VERSION=$build_number"
@@ -48,6 +49,14 @@ xcodebuild "${xcode_args[@]}" build -quiet
 rm -rf "$work"
 mkdir -p "$work/root"
 ditto "build/DerivedData/Build/Products/Release/Cedar.app" "$work/root/Cedar.app"
+
+archs="$(lipo -archs "$work/root/Cedar.app/Contents/MacOS/Cedar")"
+for arch in arm64 x86_64; do
+  if [[ " $archs " != *" $arch "* ]]; then
+    echo "Cedar.app is not universal: missing $arch (has: $archs)" >&2
+    exit 1
+  fi
+done
 
 if [[ -n "${APP_SIGN_IDENTITY:-}" ]]; then
   codesign --verify --deep --strict --verbose=2 "$work/root/Cedar.app"

@@ -40,4 +40,7 @@ jobs:
         run: |
           xcodegen generate --quiet
           xcodebuild -project Cedar.xcodeproj -scheme Cedar -configuration Release \
-            -derivedDataPath build/DerivedData build
+            -destination 'generic/platform=macOS' -derivedDataPath build/DerivedData build
+          archs="$(lipo -archs build/DerivedData/Build/Products/Release/Cedar.app/Contents/MacOS/Cedar)"
+          echo "Cedar.app architectures: $archs"
+          [[ " $archs " == *" arm64 "* && " $archs " == *" x86_64 "* ]]
