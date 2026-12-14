@@ -21,6 +21,7 @@ final class SettingsAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        SettingsLauncher.startInputMethodIfNeeded()
         SettingsWindowController.shared.show(section: initialSection)
         UpdateManager.shared.checkOnSettingsOpen()
         showObserver = DistributedNotificationCenter.default().addObserver(

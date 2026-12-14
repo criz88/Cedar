@@ -214,21 +214,37 @@ final class EngineHost {
 enum SettingsLauncher {
     static let showNotification = Notification.Name("\(EngineHost.bundleID).showSettings")
 
-    static func open() {
+    private static var otherInstanceIsRunning: Bool {
         let me = ProcessInfo.processInfo.processIdentifier
-        if NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
-            .contains(where: { $0.processIdentifier != me }) {
+        return NSRunningApplication.runningApplications(withBundleIdentifier: EngineHost.bundleID)
+            .contains { $0.processIdentifier != me }
+    }
+
+    static func open() {
+        if otherInstanceIsRunning {
             DistributedNotificationCenter.default().postNotificationName(
                 showNotification, object: nil, userInfo: nil, deliverImmediately: true
             )
             return
         }
+        launch(arguments: ["--settings"], activates: true)
+    }
+
+    /// While Settings runs, imklaunchagent finds this bundle running and never starts the input
+    /// method, so Settings starts it (after an install, `postinstall` reopens only Settings).
+    static func startInputMethodIfNeeded() {
+        guard Bundle.main.bundleURL.deletingLastPathComponent().lastPathComponent == "Input Methods",
+              !otherInstanceIsRunning else { return }
+        launch(arguments: [], activates: false)
+    }
+
+    private static func launch(arguments: [String], activates: Bool) {
         let configuration = NSWorkspace.OpenConfiguration()
-        configuration.arguments = ["--settings"]
+        configuration.arguments = arguments
         configuration.createsNewApplicationInstance = true
-        configuration.activates = true
+        configuration.activates = activates
         NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: configuration) { _, error in
-            if let error { log.error("settings failed to open: \(String(describing: error), privacy: .public)") }
+            if let error { log.error("\(arguments.isEmpty ? "input method" : "settings", privacy: .public) failed to open: \(String(describing: error), privacy: .public)") }
         }
     }
 }

@@ -72,6 +72,12 @@ preference changes both ways and the dictionary lease: an edit from Settings tha
 `MSIME_ENGINE_BUSY` asks the input method to close its sessions, retries, then asks it to reopen
 (which also reloads quick phrases). The input method takes the data back after 5 s regardless.
 
+Settings shares the input method's bundle ID, so while it runs imklaunchagent finds the bundle
+"running" and never starts the input method (clients log `NO Endpoint`; Cedar cannot type and the
+input menu has no Cedar items). `postinstall` kills every `Cedar` and reopens only Settings, so
+Settings starts the input method itself (`SettingsLauncher.startInputMethodIfNeeded`, installed
+copies only).
+
 Host-side features (not engine options): quick phrases (personal-dictionary `quick_phrase` entries,
 offered first when the input equals the key; the engine only uses them in its K mode),
 punctuation replacements (applied to the mark a punctuation key produced), ⇧⌫ / input menu
